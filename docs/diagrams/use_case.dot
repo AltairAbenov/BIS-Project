@@ -1,0 +1,40 @@
+digraph UC {
+  rankdir=LR; splines=true; nodesep=0.18; ranksep=1.1; bgcolor="white";
+  fontname="Helvetica"; node [fontname="Helvetica"]; edge [arrowhead=none, color="#555555"];
+  label=<<b>Online Shop — use-case diagram (End-term)</b>>; labelloc=t; fontsize=20;
+  node [shape=none, fontsize=13];
+  guest    [label=<<table border="0"><tr><td><font point-size="34">&#9786;</font></td></tr><tr><td><b>Guest</b></td></tr></table>>];
+  customer [label=<<table border="0"><tr><td><font point-size="34">&#9786;</font></td></tr><tr><td><b>Customer</b><br/>(company or private)</td></tr></table>>];
+  manager  [label=<<table border="0"><tr><td><font point-size="34">&#9786;</font></td></tr><tr><td><b>Manager</b></td></tr></table>>];
+  courier  [label=<<table border="0"><tr><td><font point-size="34">&#9786;</font></td></tr><tr><td><b>Courier</b></td></tr></table>>];
+  admin    [label=<<table border="0"><tr><td><font point-size="34">&#9786;</font></td></tr><tr><td><b>Admin</b></td></tr></table>>];
+  bank     [label=<<table border="0"><tr><td><font point-size="34">&#9633;</font></td></tr><tr><td><b>Bank</b><br/>(demo answer)</td></tr></table>>];
+  subgraph cluster_sys {
+    label="Online Shop system"; fontsize=15; style="rounded"; color="#7b3fa0"; penwidth=2;
+    node [shape=ellipse, style=filled, fillcolor="#eef0ff", color="#5b4fd0", fontsize=12, width=2.7];
+    uc1 [label="Search and filter products"];
+    uc2 [label="Build a PC in the constructor"];
+    uc3 [label="Compare products"];
+    uc4 [label="Switch language EN / RU"];
+    uc5 [label="Register (company by BIN\nor private person)"];
+    uc6 [label="Put products in the cart\nand place an order"];
+    uc7 [label="Pay or cancel an order"];
+    uc8 [label="Print documents\n(invoice, VAT invoice, act)"];
+    uc9 [label="Leave a review\n(only after paying)"];
+    uc10 [label="Manage my account and photo"];
+    uc11 [label="See orders and payment attempts"];
+    uc12 [label="Add and edit products"];
+    uc13 [label="Take and deliver paid orders"];
+    uc14 [label="Create, disable, delete\nstaff accounts"];
+    uc15 [label="Reset a staff password"];
+    uc16 [label="Log in (locked after 5 wrong passwords)"];
+  }
+  guest -> {uc1 uc2 uc3 uc4 uc5};
+  customer -> {uc6 uc7 uc8 uc9 uc10 uc16};
+  customer -> uc1 [style=dashed];
+  {uc11 uc12 uc8} -> manager [dir=none];
+  uc13 -> courier;
+  {uc14 uc15} -> admin;
+  uc16 -> {manager courier admin} [style=dotted];
+  uc7 -> bank;
+}
