@@ -1,12 +1,15 @@
 """
 Manager dashboard (owner: Shointay Aigerim, week 13 - manager account).
+Week 14: product list, "Add product" and "Edit product" pages (rules in products.py).
 Only staff with the role "manager" can open these pages.
 """
-from flask import abort, render_template, request
+from flask import abort, flash, redirect, render_template, request, session, url_for
 
 from ..auth import role_required
+from ..catalog.catalog import get_features
 from ..db import get_db
 from . import bp
+from .products import ProductError, create_product, list_products, read_form, save_photo, set_stock, update_product
 
 STATUSES = ("pending", "failed", "paid", "cancelled")
 LOW_STOCK = 10
@@ -85,3 +88,82 @@ def order_view(order_id):
         (order_id,),
     ).fetchall()
     return render_template("manager/order.html", order=order, items=items, payments=payments)
+
+
+# ---------- week 14: products added by the manager ----------
+
+def categories(db):
+    return [r[0] for r in db.execute("SELECT DISTINCT category FROM Products ORDER BY category")]
+
+
+def feature_names(db):
+    """Names already used in the catalog, as hints (the PC builder needs exactly these names)."""
+    return [r[0] for r in db.execute(
+        "SELECT feature_name FROM Product_Features GROUP BY feature_name ORDER BY COUNT(*) DESC LIMIT 40")]
+
+
+@bp.route("/products")
+@role_required("manager")
+def products():
+    db = get_db()
+    q, category = request.args.get("q", "").strip(), request.args.get("category", "")
+    return render_template("manager/products.html", products=list_products(db, q, category),
+                           categories=categories(db), q=q, category=category, low_limit=LOW_STOCK)
+
+
+def render_form(product=None, values=None, features=None, errors=None, status=200):
+    db = get_db()
+    return render_template("manager/product_form.html", product=product, values=values or {},
+                           features=features or [], errors=errors or {}, categories=categories(db),
+                           feature_names=feature_names(db)), status
+
+
+@bp.route("/products/new", methods=["GET", "POST"])
+@role_required("manager")
+def product_new():
+    if request.method == "GET":
+        return render_form(values={"category": request.args.get("category", "")})
+    db = get_db()
+    values, features, errors = read_form(request.form)
+    if errors:
+        return render_form(values=values, features=features, errors=errors, status=400)
+    try:
+        image = save_photo(request.files.get("photo"))
+        product_id = create_product(db, values, features, image, session["staff_id"])
+    except ProductError as e:
+        return render_form(values=values, features=features, errors=e.args[0], status=400)
+    flash(f"Product “{values['name']}” is added to the catalog.", "success")
+    return redirect(url_for("customer.product_page", product_id=product_id))
+
+
+@bp.route("/products/<int:product_id>/edit", methods=["GET", "POST"])
+@role_required("manager")
+def product_edit(product_id):
+    db = get_db()
+    product = db.execute("SELECT * FROM Products WHERE product_id = ?", (product_id,)).fetchone()
+    if product is None:
+        abort(404)
+    if request.method == "GET":
+        return render_form(product, dict(product), [tuple(f) for f in get_features(db, product_id)])
+    values, features, errors = read_form(request.form)
+    if errors:
+        return render_form(product, values, features, errors, status=400)
+    try:
+        image = save_photo(request.files.get("photo"))
+        update_product(db, product_id, values, features, image)
+    except ProductError as e:
+        return render_form(product, values, features, e.args[0], status=400)
+    flash(f"Product “{values['name']}” is saved.", "success")
+    return redirect(url_for(".products"))
+
+
+@bp.route("/products/<int:product_id>/stock", methods=["POST"])
+@role_required("manager")
+def product_stock(product_id):
+    try:
+        set_stock(get_db(), product_id, request.form.get("stock_qty"))
+    except ProductError as e:
+        flash(e.args[0]["_"], "error")
+    else:
+        flash("Stock is updated.", "success")
+    return redirect(url_for(".products", q=request.args.get("q") or None))

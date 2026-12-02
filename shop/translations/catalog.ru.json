@@ -9,5 +9,11 @@
   "A product called '{name}' already exists.": "Товар «{name}» уже есть в каталоге.",
   "The product breaks a database rule: {e}": "Товар нарушает правило базы данных: {e}",
   "Product {id} already has the feature '{name}'.": "У товара {id} уже есть характеристика «{name}».",
-  "The feature breaks a database rule: {e}": "Характеристика нарушает правило базы данных: {e}"
+  "The feature breaks a database rule: {e}": "Характеристика нарушает правило базы данных: {e}",
+  "Wholesale prices": "Оптовые цены",
+  "Wholesale prices for companies and big orders": "Оптовые цены для компаний и больших заказов",
+  "from {n} pcs": "от {n} шт.",
+  "(less from 10 pcs)": "(дешевле от 10 шт.)",
+  "wholesale −{pct}%": "опт −{pct}%",
+  "wholesale discount": "оптовая скидка"
 }

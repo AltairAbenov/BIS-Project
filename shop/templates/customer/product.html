@@ -29,6 +29,14 @@
         {% endif %}
       </div>
       <p class="muted small">{{ _("Price includes VAT 12%.") }}{% if digital %} {{ _("Delivered by email or done by our engineers, no courier needed.") }}{% endif %}</p>
+      {% if tiers %}
+      <table class="tiers" aria-label="{{ _('Wholesale prices') }}">
+        <caption class="muted small">{{ _("Wholesale prices for companies and big orders") }}</caption>
+        {% for from_qty, pct, unit in tiers %}
+          <tr><td>{{ _("from {n} pcs", n=from_qty) }}</td><td>{% if pct %}<span class="ok">−{{ pct }}%</span>{% endif %}</td><td class="r">{{ unit|kzt }}</td></tr>
+        {% endfor %}
+      </table>
+      {% endif %}
 
       {% if role in ('guest', 'customer') %}
       <div class="buybox__row">
@@ -53,11 +61,12 @@
         <span>{{ _("Quantity") }} <b>*</b></span>
         <input type="number" name="quantity" id="qty" value="{{ qty }}" min="1"
                max="{{ product['stock_qty'] }}" step="1" data-price="{{ product['price'] }}" data-total="#total"
+               {% if tiers %}data-tiers="{% for from_qty, pct, unit in tiers %}{{ from_qty }}:{{ unit }}{{ ',' if not loop.last }}{% endfor %}"{% endif %}
                {% if product['stock_qty'] <= 0 %}disabled{% endif %}>
         <small class="muted">{{ _("From 1 to {n}", n=product['stock_qty']) }}</small>
       </label>
       <div class="summary">
-        <div><span>{{ _("Price") }}</span><b>{{ product['price']|kzt }}</b></div>
+        <div><span>{{ _("Price") }}</span><b>{{ product['price']|kzt }}{% if tiers %} <small class="muted">{{ _("(less from 10 pcs)") }}</small>{% endif %}</b></div>
         <div><span>{{ _("Delivery address") }}</span><b>{{ address }}</b></div>
         <div class="total"><span>{{ _("Total") }}</span><b id="total">{{ product['price']|kzt }}</b></div>
       </div>

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, art with context %}
+{% block title %}{{ _("Products") }} · {{ _("Manager") }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/manager.css') }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("Products") }}</h1>
+    <p class="muted">{{ _("{n} products in the catalog. New products appear on the site at once.", n=products|length) }}</p>
+  </div>
+  <a class="btn btn--primary btn--lg" href="{{ url_for('manager.product_new', category=category or None) }}">{{ icon('plus', 20) }} {{ _("Add product") }}</a>
+</div>
+
+<section class="card mgr-orders">
+  <form class="toolbar" method="get">
+    <input class="search" type="search" name="q" value="{{ q }}" placeholder="{{ _('Name or brand') }}" aria-label="{{ _('Search products') }}">
+    <select name="category" aria-label="{{ _('Category') }}">
+      <option value="">{{ _("All categories") }}</option>
+      {% for c in categories %}<option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ c|tr }}</option>{% endfor %}
+    </select>
+    <button class="btn btn--primary" type="submit">{{ _("Show") }}</button>
+    {% if q or category %}<a class="reset" href="{{ url_for('manager.products') }}">{{ _("Reset") }}</a>{% endif %}
+  </form>
+
+  <div class="table-scroll">
+  <table class="tbl" id="products">
+    <thead><tr><th></th><th>{{ _("Product") }}</th><th>{{ _("Category") }}</th><th class="num">{{ _("Price") }}</th><th>{{ _("Stock") }}</th><th>{{ _("Added") }}</th><th></th></tr></thead>
+    <tbody>
+    {% for p in products %}
+      <tr>
+        <td class="thumb-cell">{{ art(p) }}</td>
+        <td><a href="{{ url_for('customer.product_page', product_id=p['product_id']) }}">{{ p['name'] }}</a><br><small class="muted">{{ p['brand'] or '' }} · {{ _("{n} features", n=p['features']) }}</small></td>
+        <td>{{ p['category']|tr }}</td>
+        <td class="num">{{ p['price']|kzt }}</td>
+        <td>
+          <form class="stock-form" method="post" action="{{ url_for('manager.product_stock', product_id=p['product_id'], q=q or None) }}">
+            <input class="input stock-input{{ ' is-low' if p['stock_qty'] < low_limit }}" type="number" min="0" name="stock_qty" value="{{ p['stock_qty'] }}" aria-label="{{ _('Stock') }}">
+            <button class="icon-btn" type="submit" title="{{ _('Save stock') }}" aria-label="{{ _('Save stock') }}">{{ icon('check', 16) }}</button>
+          </form>
+        </td>
+        <td><small class="muted">{% if p['added_at'] %}{{ p['added_at'] }}<br>{{ p['added_by_name'] or '' }}{% else %}—{% endif %}</small></td>
+        <td class="num"><a class="btn btn--sm" href="{{ url_for('manager.product_edit', product_id=p['product_id']) }}">{{ _("Edit") }}</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">{{ _("No products match the filter.") }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

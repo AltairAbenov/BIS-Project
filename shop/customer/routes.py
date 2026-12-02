@@ -12,6 +12,7 @@ from werkzeug.security import generate_password_hash
 
 from ..auth import login_required, start_customer_session
 from ..catalog.catalog import get_features, new_order_token
+from ..catalog.pricing import tiers, vat_included
 from ..courier.delivery import delivery_status
 from ..db import get_db
 from ..payments.payments import payment_history
@@ -92,6 +93,7 @@ def render_product(product_id, error=None, qty="1", status=200):
         review_state=review_status(db, customer_id, product_id),
         address=address, token=token, qty=qty, error=error,
         similar=similar, cards=card_data(db, similar),
+        tiers=tiers(product["price"], product["category"]),   # week 14: wholesale prices (Aigerim)
     ), status
 
 
@@ -145,6 +147,7 @@ def cart():
             "SELECT co.name, co.bin FROM Customers c JOIN Companies co ON co.company_id = c.company_id "
             "WHERE c.customer_id = ?", (session["customer_id"],)).fetchone()
     return render_template("customer/cart.html", lines=lines, total=total, token=token, company=company,
+                           vat=vat_included(total), full_price=sum(l["price"] * l["qty"] for l in lines),
                            has_problem=any(l["problem"] for l in lines), cards=card_data(db, lines))
 
 

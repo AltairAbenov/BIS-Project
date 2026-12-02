@@ -26,7 +26,7 @@
         <a href="{{ url_for('customer.product_page', product_id=l.product_id) }}" tabindex="-1">{{ art(l) }}</a>
         <div class="citem__info">
           <a href="{{ url_for('customer.product_page', product_id=l.product_id) }}">{{ l.name }}</a>
-          <span class="muted small">{{ l.category|tr }}{% if l.brand %} · {{ l.brand }}{% endif %} · {{ l.price|kzt }}</span>
+          <span class="muted small">{{ l.category|tr }}{% if l.brand %} · {{ l.brand }}{% endif %} · {{ l.unit|kzt }}{% if l.discount %} <s>{{ l.price|kzt }}</s> <span class="ok">{{ _("wholesale −{pct}%", pct=l.discount) }}</span>{% endif %}</span>
           {% if l.problem %}<span class="err small">{{ _(l.problem, n=l.stock_qty) }}</span>{% endif %}
         </div>
         <div class="citem__side">
@@ -49,7 +49,8 @@
       <ul>
         {% for l in lines %}<li><span>{{ l.name }} × {{ l.qty }}</span><span>{{ l.line_total|kzt }}</span></li>{% endfor %}
       </ul>
-      <div class="total-row total-row--sub"><span>{{ _("including VAT 12%") }}</span><span>{{ (total * 12 / 112)|round|int|kzt }}</span></div>
+      {% if full_price > total %}<div class="total-row total-row--sub"><span>{{ _("wholesale discount") }}</span><span class="ok">−{{ (full_price - total)|kzt }}</span></div>{% endif %}
+      <div class="total-row total-row--sub"><span>{{ _("including VAT 12%") }}</span><span>{{ vat|kzt }}</span></div>
       <div class="total-row"><span>{{ _("Total") }}</span><span class="price price--lg">{{ total|kzt }}</span></div>
     </div>
 

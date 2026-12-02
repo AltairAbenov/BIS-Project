@@ -631,3 +631,10 @@ form .btn-wide, form .btn--block { margin-top: 8px; }
 .hero__perks li:nth-child(2) { --i: 1; } .hero__perks li:nth-child(3) { --i: 2; } .hero__perks li:nth-child(4) { --i: 3; }
 .mt-sm { margin-top: 12px; }
 .features td.r { white-space: nowrap; }
+
+/* week 14: wholesale price table on the product page (Shointay Aigerim) */
+.tiers { border-collapse: collapse; font-size: .88rem; width: 100%; }
+.tiers caption { text-align: left; padding-bottom: 6px; }
+.tiers td { padding: 5px 10px; color: var(--muted); border-top: 1px solid var(--line-soft); }
+.tiers td.r { color: var(--text); font-variant-numeric: tabular-nums; }
+.citem__info s { color: var(--muted); }
