@@ -1,0 +1,26 @@
+digraph A {
+  rankdir=LR; bgcolor="white"; fontname="Helvetica"; node [fontname="Helvetica", fontsize=12]; edge [fontname="Helvetica", fontsize=10, color="#444444"];
+  label=<<b>Online Shop — architecture</b>>; labelloc=t; fontsize=18; nodesep=0.35; ranksep=0.9;
+  browser [shape=box, style="rounded,filled", fillcolor="#eef0ff", color="#5b4fd0", label=<<b>Browser</b><br/>HTML pages (Jinja)<br/>base.css, app.js<br/>EN | RU cookie>];
+  subgraph cluster_flask {
+    label="Flask app  (python run.py)"; style="rounded"; color="#2f5597"; penwidth=2; fontsize=14;
+    sec [shape=box, style="filled", fillcolor="#fde9ec", color="#c2455a", label=<<b>security.py</b><br/>CSP, CSRF check, lockout,<br/>session timeout>];
+    i18n [shape=box, style="filled", fillcolor="#f3f3f3", label=<<b>i18n.py</b><br/>_() + translations/*.ru.json>];
+    subgraph cluster_bp { label="Blueprints (one folder = one owner)"; style="dashed"; color="#888888"; fontsize=11;
+      cust [shape=box, label=<<b>customer/</b> Altair<br/>catalog, search, cart,<br/>PC builder, compare, B2B>];
+      cat  [shape=box, label=<<b>catalog/ + manager/</b> Aigerim<br/>stock, pricing, products>];
+      pay  [shape=box, label=<<b>payments/</b> Ramazan<br/>pay, cancel, documents>];
+      adm  [shape=box, label=<<b>admin/</b> Aiganym<br/>staff, reset, delete>];
+      prof [shape=box, label=<<b>profile/</b> Zhannur<br/>account, photo>];
+      cour [shape=box, label=<<b>courier/ + auth.py</b><br/>deliveries, log in, roles>];
+    }
+  }
+  db [shape=cylinder, style="filled", fillcolor="#e6f2ec", color="#2e7d4f", label=<<b>SQLite shop.db</b><br/>13 tables<br/>schema/01…08 *.sql>];
+  files [shape=folder, style="filled", fillcolor="#fff4e5", color="#c55a11", label=<<b>static/img</b><br/>product photos, avatars>];
+  browser -> sec [label="HTTP request\n(form, link)"];
+  sec -> {cust cat pay adm prof cour} [color="#999999", arrowsize=.6];
+  pay -> db [label="SQL with ? parameters", fontsize=9];
+  {cust cat adm prof cour} -> db;
+  cat -> files [style=dashed]; prof -> files [style=dashed];
+  i18n -> browser [style=dashed, label="translated HTML"];
+}
