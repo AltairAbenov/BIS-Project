@@ -6,6 +6,7 @@ Search, filters and sorting on the main page (owner: Abenov Altair, week 13).
 - price range "from - to" in tenge, "in stock only"
 - sorting: best rated, bestsellers (units sold in paid orders), price, name
 All values go into SQL as parameters (?), never glued into the query text.
+Week 14 (new front): the brand is searched too, and the card gets the brand and the photo.
 """
 
 SORTS = {
@@ -44,7 +45,7 @@ def read_filters(args):
 
 def search_products(db, f):
     sql = (
-        "SELECT p.product_id, p.name, p.category, p.price, p.stock_qty, "
+        "SELECT p.product_id, p.name, p.category, p.price, p.stock_qty, p.brand, p.image, "
         "  COALESCE((SELECT ROUND(AVG(r.rating), 1) FROM Reviews r WHERE r.product_id = p.product_id), 0) AS rating_avg, "
         "  (SELECT COUNT(*) FROM Reviews r WHERE r.product_id = p.product_id) AS rating_count, "
         "  COALESCE((SELECT SUM(oi.quantity) FROM Order_Items oi JOIN Orders o ON o.order_id = oi.order_id "
@@ -54,10 +55,10 @@ def search_products(db, f):
     params = []
     for word in f["q"].split():
         like = f"%{word}%"
-        sql += ("AND (p.name LIKE ? OR p.category LIKE ? OR EXISTS ("
+        sql += ("AND (p.name LIKE ? OR p.category LIKE ? OR p.brand LIKE ? OR EXISTS ("
                 "SELECT 1 FROM Product_Features pf WHERE pf.product_id = p.product_id "
                 "AND (pf.feature_value LIKE ? OR pf.feature_name LIKE ?))) ")
-        params += [like, like, like, like]
+        params += [like, like, like, like, like]
     if f["category"]:
         sql += "AND p.category = ? "
         params.append(f["category"])

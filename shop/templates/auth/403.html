@@ -1,9 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Access denied · Online Shop{% endblock %}
+{% from "_ui.html" import icon with context %}
+{% block title %}{{ _("Access denied") }} · Online Shop{% endblock %}
 {% block content %}
-<section class="form-card narrow">
-  <h1>Access denied</h1>
-  <p class="muted">Your account ({{ role }}) does not have access to this page.</p>
-  <a class="btn" href="{{ url_for('customer.index') }}">Go to the main page</a>
+<section class="empty-page">
+  {{ icon('lock', 48) }}
+  <h1>{{ _("Access denied") }}</h1>
+  <p>{{ _("Your account ({role}) does not have access to this page.", role=_(role)) }}</p>
+  <a class="btn btn--primary" href="{{ url_for('customer.index') }}">{{ _("Go to the main page") }}</a>
 </section>
 {% endblock %}

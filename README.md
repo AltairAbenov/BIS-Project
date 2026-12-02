@@ -1,8 +1,9 @@
 # Online Shop
 
 Team project for **Basics of Information Systems** (KBTU, 2026).
-A website where a customer registers, finds computer accessories, places an order,
-pays or cancels it and leaves a review.
+A B2B and retail IT shop: a company (by BIN) or a private person registers, finds
+products, builds a PC in the constructor, compares products, orders the whole cart,
+pays or cancels it and leaves a review. The site is in English and Russian (EN | RU).
 
 Python 3.10+ · Flask · SQLite
 
@@ -21,7 +22,9 @@ To start again with clean test data, stop the app and delete `shop.db`.
 
 | Folder / file | What it is | Owner |
 |---|---|---|
-| `shop/customer/` | main page, search, product page, ordering, ratings and feedback, registration | Abenov Altair |
+| `shop/customer/` | main page, search, product page, cart, comparison, PC builder, ordering, ratings and feedback, registration (B2B) | Abenov Altair |
+| `shop/i18n.py`, `shop/translations/` | language switch EN / RU; one translation file per part | Abenov Altair (each member adds the texts of their part) |
+| `shop/templates/_ui.html`, `shop/static/` (css, js, fonts, img) | the design of the site (week 14) | Abenov Altair |
 | `shop/catalog/` | quantity and warehouse stock, unique products / features / orders | Shointay Aigerim |
 | `shop/payments/` | payment page, payment attempts, order cancellation | Khassanov Ramazan |
 | `tests/` | automatic tests | each test file names its owner |
@@ -35,6 +38,9 @@ Rules that keep branches from colliding:
 - each part adds its menu links with `nav.add_link(...)`, nobody edits `base.html` for that;
 - a new database feature is a **new** file in `schema/` (`02_...sql`, `03_...sql`), never an edit of an old one;
 - each part has its own CSS file in `shop/static/css/` and adds it with `{% block styles %}`;
+- every text on a page goes through `_()`, and its Russian text is added to the part's own
+  file `shop/translations/<part>.ru.json`;
+- no inline `<script>` or `style="..."` in templates: scripts live in `shop/static/js/`;
 - each member describes their feature in their own file `docs/features/<feature>.md`
   (how to use it, demo data, tests) — so nobody has to edit this README in a branch.
 
@@ -63,3 +69,4 @@ python tests/test_uniqueness.py    # uniqueness and product-feature tests
 - Week 11 — log in, ordering, warehouse checks, payment function
 - Week 12 — payment page, cancellation, search / filter / sort, product features, ratings and feedback, uniqueness rules
 - Week 13 — project moved to GitHub; each member works in their own branch
+- Week 14 — new front (AziYa design), EN / RU, PC builder, cart, comparison, B2B companies

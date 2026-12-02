@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, art with context %}
+{% block title %}{{ _("Cart") }} · Online Shop{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ _("Cart") }}</h1>
+  {% if lines %}<span class="muted">{{ _("{n} products", n=lines|length) }}</span>{% endif %}
+</div>
+
+{% if not lines %}
+  <div class="empty">
+    {{ icon('cart', 44) }}
+    <h2>{{ _("The cart is empty") }}</h2>
+    <p>{{ _("Add products from the catalog or build a PC in the constructor.") }}</p>
+    <div class="row">
+      <a class="btn btn--primary" href="{{ url_for('customer.index') }}">{{ _("Open the catalog") }}</a>
+      <a class="btn" href="{{ url_for('customer.builder_page') }}">{{ _("PC builder") }}</a>
+    </div>
+  </div>
+{% else %}
+<div class="cart__body">
+  <form method="post" action="{{ url_for('customer.cart_update') }}" id="cart-form">
+    <ul class="citems">
+      {% for l in lines %}
+      <li class="citem{{ ' has-problem' if l.problem }}">
+        <a href="{{ url_for('customer.product_page', product_id=l.product_id) }}" tabindex="-1">{{ art(l) }}</a>
+        <div class="citem__info">
+          <a href="{{ url_for('customer.product_page', product_id=l.product_id) }}">{{ l.name }}</a>
+          <span class="muted small">{{ l.category|tr }}{% if l.brand %} · {{ l.brand }}{% endif %} · {{ l.price|kzt }}</span>
+          {% if l.problem %}<span class="err small">{{ _(l.problem, n=l.stock_qty) }}</span>{% endif %}
+        </div>
+        <div class="citem__side">
+          <input class="input qty-input" type="number" name="qty_{{ l.product_id }}" value="{{ l.qty }}" min="0" max="999" aria-label="{{ _('Quantity') }}">
+          <button class="icon-btn" type="submit" formaction="{{ url_for('customer.cart_remove', product_id=l.product_id) }}" title="{{ _('Remove') }}" aria-label="{{ _('Remove') }}">{{ icon('trash', 18) }}</button>
+        </div>
+        <div class="citem__sum">{{ l.line_total|kzt }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="row mt-sm">
+      <button class="btn btn--sm" type="submit">{{ _("Update quantities") }}</button>
+      <span class="muted small">{{ _("0 removes the product.") }}</span>
+    </div>
+  </form>
+
+  <aside class="cart__side">
+    <div class="card order-mini">
+      <h2>{{ _("Your order") }}</h2>
+      <ul>
+        {% for l in lines %}<li><span>{{ l.name }} × {{ l.qty }}</span><span>{{ l.line_total|kzt }}</span></li>{% endfor %}
+      </ul>
+      <div class="total-row total-row--sub"><span>{{ _("including VAT 12%") }}</span><span>{{ (total * 12 / 112)|round|int|kzt }}</span></div>
+      <div class="total-row"><span>{{ _("Total") }}</span><span class="price price--lg">{{ total|kzt }}</span></div>
+    </div>
+
+    {% if role == 'customer' %}
+      <form class="card form" method="post" action="{{ url_for('customer.checkout') }}" data-once>
+        <input type="hidden" name="order_token" value="{{ token }}">
+        <div class="buyer">
+          {{ icon('building' if company else 'user', 22) }}
+          <div>{% if company %}<b>{{ company['name'] }}</b><span class="muted small">{{ _("BIN") }} {{ company['bin'] }}</span>
+               {% else %}<b>{{ user_name }}</b><span class="muted small">{{ _("Private buyer") }}</span>{% endif %}</div>
+        </div>
+        <button class="btn btn--buy btn--lg btn--block" type="submit" {% if has_problem %}disabled{% endif %}>{{ _("Place order") }}</button>
+        {% if has_problem %}<p class="err small">{{ _("Fix the quantities marked in red first.") }}</p>{% endif %}
+        <p class="muted small">{{ _("The whole cart becomes one order. You can pay for it or cancel it on the next page.") }}</p>
+      </form>
+    {% elif role == 'guest' %}
+      <div class="card">
+        <p>{{ _("Log in or register to place the order. The cart stays with you.") }}</p>
+        <div class="row">
+          <a class="btn btn--primary" href="{{ url_for('auth.login', next=url_for('customer.cart')) }}">{{ _("Log in") }}</a>
+          <a class="btn" href="{{ url_for('customer.register', next=url_for('customer.cart')) }}">{{ _("Register") }}</a>
+        </div>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

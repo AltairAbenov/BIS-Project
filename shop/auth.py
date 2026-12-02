@@ -3,6 +3,8 @@ Log in, log out and access rules.
 Week 10-12: customers only.
 Week 13 (Shointay Aigerim - manager account): staff accounts with roles
 (manager, courier, admin), one login page for everybody, role_required().
+Week 14 (Abenov Altair - new front): the cart, comparison and PC build of a guest
+are kept when the guest logs in or registers.
 """
 from functools import wraps
 
@@ -74,8 +76,14 @@ def role_required(*roles):
     return decorator
 
 
+# week 14 (new front): what a guest collected before logging in stays after it
+SHOPPING_KEYS = ("cart", "compare", "build")
+
+
 def start_customer_session(customer_id, name):
-    session.clear()
+    kept = {k: session[k] for k in SHOPPING_KEYS if k in session}
+    session.clear()   # a new session on every log in: an old cookie cannot be reused
+    session.update(kept)
     session["role"] = "customer"
     session["customer_id"] = customer_id
     session["name"] = name

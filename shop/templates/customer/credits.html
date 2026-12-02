@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Photo credits") }} · Online Shop{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ _("Photo credits") }}</h1>
+  <span class="muted">{{ _("Free licenses (CC BY, CC BY-SA, CC0) ask to name the author and the license.") }}</span>
+</div>
+<ul class="credits">
+  {% for file, c in photos.items() %}
+    <li>
+      <img src="{{ url_for('static', filename='img/products/' ~ file) }}" alt="" loading="lazy">
+      <div>
+        <b>{{ names.get(file, file) }}</b><br>
+        <span class="muted">{{ c.author }} · {{ c.license }} · {{ c.source }}</span><br>
+        <a href="{{ c.page }}" rel="noopener noreferrer" target="_blank">{{ _("Source page") }}</a>
+      </div>
+    </li>
+  {% endfor %}
+</ul>
+<p class="muted small-gap">{{ _("Products without a photo get a picture made from the category icon. Fonts: Onest and Unbounded, SIL Open Font License.") }}</p>
+{% endblock %}
