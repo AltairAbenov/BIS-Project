@@ -18,7 +18,8 @@ PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def create_app(database=None):
     app = Flask(__name__)
-    app.secret_key = os.environ.get("SECRET_KEY", "change-this-key-before-real-use")
+    # no key in the code: shop/security.py sets SECRET_KEY from .env or a random key kept in shop.db
+    app.secret_key = os.environ.get("SECRET_KEY")
     app.config["DATABASE"] = database or os.path.join(PROJECT_DIR, "shop.db")
 
     db.init_db(app.config["DATABASE"], PROJECT_DIR)

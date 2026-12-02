@@ -8,6 +8,7 @@
   <div class="order-head">
     <h1>{{ _("Order #{id}", id=order['order_id']) }}</h1>
     {{ badge(order['payment_status']) }}
+    <a class="btn btn--sm" href="{{ url_for('payments.documents', order_id=order['order_id']) }}">{{ icon('doc', 16) }} {{ _("Documents") }}</a>
   </div>
   <p class="muted">{{ order['order_date'] }} · {{ order['full_name'] }} · {{ order['email'] }}{% if order['phone'] %} · {{ order['phone'] }}{% endif %} · {{ order['address'] }}</p>
   <div class="table-scroll">

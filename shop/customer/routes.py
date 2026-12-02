@@ -8,8 +8,7 @@ import re
 import sqlite3
 
 from flask import abort, flash, redirect, render_template, request, session, url_for
-from werkzeug.security import generate_password_hash
-
+from .. import security
 from ..auth import login_required, start_customer_session
 from ..catalog.catalog import get_features, new_order_token
 from ..catalog.pricing import tiers, vat_included
@@ -33,9 +32,8 @@ def shop_context():
 
 
 def safe_next(default):
-    """Go back only to a page of this site ("/cart"), never to another website."""
-    target = request.args.get("next") or request.form.get("next") or ""
-    return target if target.startswith("/") and not target.startswith("//") else default
+    """Go back only to a page of this site ("/cart"), never to another website (rule in security.py)."""
+    return security.safe_next(request.args.get("next") or request.form.get("next"), default)
 
 
 def card_data(db, products):
@@ -373,6 +371,8 @@ def validate(form):
     pw = form["password"]
     if len(pw) < 8 or not re.search(r"[^\W\d_]", pw) or not re.search(r"\d", pw):
         errors["password"] = "At least 8 characters, with at least one letter and one digit."
+    elif security.password_problem(pw, form["email"]):          # week 14: Khassanov Ramazan
+        errors["password"] = security.password_problem(pw, form["email"])
     elif pw != form["password2"]:
         errors["password2"] = "Passwords do not match."
     # week 14: buying for a company (B2B)
@@ -413,7 +413,7 @@ def register():
                     "INSERT INTO Customers (full_name, email, phone, address, password_hash, company_id) "
                     "VALUES (?, ?, ?, ?, ?, ?)",
                     (form["full_name"], form["email"], form["phone"] or None,
-                     form["address"], generate_password_hash(form["password"]), company_id),
+                     form["address"], security.hash_password(form["password"]), company_id),
                 )
                 db.commit()   # the company and the customer are saved together or not at all
             except sqlite3.IntegrityError as e:

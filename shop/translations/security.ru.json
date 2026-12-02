@@ -1,0 +1,7 @@
+{
+  "_comment": "Russian texts of the security rules (owner: Khassanov Ramazan, week 14)",
+  "Too many wrong passwords. Try again in {n} min.": "Слишком много неверных паролей. Попробуйте через {n} мин.",
+  "Your session has ended after 2 hours without activity. Please log in again.": "Сессия завершена после 2 часов без активности. Войдите снова.",
+  "This password is in the list of the most common passwords. Choose another one.": "Этот пароль есть в списке самых распространённых. Выберите другой.",
+  "The password must not contain your email name.": "Пароль не должен содержать имя из вашего email."
+}
