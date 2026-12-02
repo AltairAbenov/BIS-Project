@@ -81,6 +81,14 @@
         <p class="note">{{ _("This order is cancelled. The items went back to the warehouse.") }}</p>
       {% endif %}
     </section>
+
+    {% if order['payment_status'] != 'cancelled' %}
+    <section class="card">
+      <h2>{{ _("Documents") }}</h2>
+      <p class="muted small">{{ _("Invoice now; VAT invoice, waybill and act after the payment.") }}</p>
+      <a class="btn btn--block" href="{{ url_for('payments.documents', order_id=order['order_id']) }}">{{ icon('doc', 18) }} {{ _("Open documents") }}</a>
+    </section>
+    {% endif %}
   </aside>
 </div>
 {% endblock %}

@@ -67,6 +67,9 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-width]").forEach((el) => { el.style.width = el.dataset.width + "%"; });
   document.querySelectorAll("[data-left]").forEach((el) => { el.style.left = el.dataset.left + "%"; });
 
+  // week 14 (Ramazan): "Print / PDF" button on the documents page
+  document.querySelectorAll("[data-print]").forEach((btn) => btn.addEventListener("click", () => window.print()));
+
   // the user menu closes on a click outside of it
   document.addEventListener("click", (e) => {
     document.querySelectorAll("details.umenu[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; });

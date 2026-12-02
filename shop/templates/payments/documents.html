@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, badge with context %}
+{% block title %}{{ _("Documents") }} · {{ _("Order #{id}", id=order['order_id']) }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/payments.css') }}">{% endblock %}
+{% set ru = lang == 'ru' %}
+{% macro money(v) %}{{ '{:,.0f}'.format(v or 0).replace(',', ' ') }}{% endmacro %}
+{% block content %}
+<div class="docs__bar no-print">
+  {% if role == 'customer' %}
+    <a class="link" href="{{ url_for('customer.order_detail', order_id=order['order_id']) }}">← {{ _("Order #{id}", id=order['order_id']) }}</a>
+  {% else %}
+    <a class="link" href="{{ url_for('manager.order_view', order_id=order['order_id']) if role == 'manager' else url_for('customer.index') }}">← {{ _("Order #{id}", id=order['order_id']) }}</a>
+  {% endif %}
+  <nav class="doc-tabs" aria-label="{{ _('Documents') }}">
+    {% for key, (title, _prefix) in docs.items() %}
+      {% set ok, why = available[key] %}
+      {% if ok %}<a class="{{ 'is-on' if key == doc }}" href="{{ url_for('payments.documents', order_id=order['order_id'], doc=key) }}">{{ _(title) }}</a>
+      {% else %}<span class="is-off" title="{{ _(why) }}">{{ _(title) }} <small>({{ _(why) }})</small></span>{% endif %}
+    {% endfor %}
+  </nav>
+  {% if doc %}<button class="btn btn--primary" type="button" data-print>{{ icon('print', 18) }} {{ _("Print / PDF") }}</button>{% endif %}
+</div>
+
+{% if not doc %}
+  <section class="empty-page">{{ icon('doc', 44) }}<h1>{{ _("No documents for a cancelled order") }}</h1></section>
+{% else %}
+<article class="paper">
+  {% if doc == 'invoice' %}
+  <table class="paper__bank">
+    <tr><td>{{ _("Beneficiary") }}: <b>{{ seller.name_ru if ru else seller.name }}</b><br>{{ _("BIN") }} {{ seller.bin }}</td>
+        <td>{{ _("IBAN") }}<br><b>{{ seller.iban }}</b></td><td>{{ _("Kbe") }}<br><b>{{ seller.kbe }}</b></td></tr>
+    <tr><td>{{ _("Bank") }}: {{ seller.bank_ru if ru else seller.bank }}</td><td>{{ _("BIC") }}<br><b>{{ seller.bik }}</b></td><td>{{ _("Payment code") }}<br><b>710</b></td></tr>
+  </table>
+  {% endif %}
+
+  {% set date = (order['paid_at'] or order['order_date'])[:10] if doc != 'invoice' else order['order_date'] %}
+  <h1 class="paper__title">{{ _(docs[doc][0]) }} № {{ number }} {{ _("of {date}", date=date) }}</h1>
+
+  <table class="paper__parties">
+    <tr><th>{{ _("Supplier") }}</th><td><b>{{ seller.name_ru if ru else seller.name }}</b>, {{ _("BIN") }} {{ seller.bin }}<br>{{ seller.address_ru if ru else seller.address }}</td></tr>
+    <tr><th>{{ _("Buyer") }}</th><td>
+      {% if order['company_name'] %}<b>{{ order['company_name'] }}</b>, {{ _("BIN") }} {{ order['company_bin'] }}<br>{{ order['company_address'] }}<br>{{ _("Contact: {name}", name=order['full_name']) }}
+      {% else %}<b>{{ order['full_name'] }}</b> ({{ _("private person") }})<br>{{ order['address'] }}{% endif %}
+    </td></tr>
+  </table>
+  <p>{{ _("Basis: public offer of Online Shop, order #{id}", id=order['order_id']) }}{% if doc == 'vat' and order['paid_by'] %} · {{ _("Payment: {method}", method=_(order['paid_by'])) }}{% endif %}</p>
+
+  {% set with_vat = doc in ('vat', 'waybill', 'act') %}
+  <table class="paper__table">
+    <thead><tr><th>№</th><th>{{ _("Item") }}</th><th class="r">{{ _("Qty") }}</th><th>{{ _("Units") }}</th><th class="r">{{ _("Price incl. VAT") }}</th>
+      {% if with_vat %}<th class="r">{{ _("Without VAT") }}</th><th class="r">{{ _("VAT 12%") }}</th>{% endif %}<th class="r">{{ _("Sum incl. VAT") }}</th></tr></thead>
+    <tbody>
+    {% for i in lines %}
+      {% set gross = i['line_total'] %}
+      <tr><td>{{ loop.index }}</td><td>{{ (i['brand'] ~ ' ') if i['brand'] and i['category'] != 'Services' }}{{ i['name'] }}</td>
+          <td class="r">{{ i['quantity'] }}</td><td>{{ _(unit_of(i['category'])) }}</td><td class="r">{{ money(i['unit_price']) }}</td>
+          {% if with_vat %}<td class="r">{{ money(gross - vat_of(gross)) }}</td><td class="r">{{ money(vat_of(gross)) }}</td>{% endif %}
+          <td class="r">{{ money(gross) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="paper__totals">
+    <div><span>{{ _("Total") }}:</span><b>{{ money(total) }} ₸</b></div>
+    <div><span>{{ _("including VAT 12%") }}:</span><b>{{ money(vat) }} ₸</b></div>
+    <p>{{ _("Items: {n}, for the sum of {sum} ₸.", n=lines|length, sum=money(total)) }}<br><b>{{ words }}</b></p>
+  </div>
+
+  {% if doc == 'invoice' %}<p class="small">{{ _("The invoice is valid for 5 bank days. The goods are reserved in the warehouse until the payment.") }}</p>{% endif %}
+  {% if doc == 'act' %}<p>{{ _("The services above are done in full and on time. The customer has no claims about the volume, quality and time of the services.") }}</p>{% endif %}
+
+  <div class="paper__signs">
+    <div>{{ _("Director") }} <span class="line"></span> {{ seller.director }}</div>
+    <div>{{ _("Chief accountant") }} <span class="line"></span> {{ seller.accountant }}</div>
+    {% if doc in ('waybill', 'act') %}<div>{{ _("Received (buyer)") }} <span class="line"></span> {{ order['full_name'] }}</div>{% endif %}
+  </div>
+  <p class="paper__note">{{ _("Made by the study project Online Shop. The seller details are a demo, the company is fictional.") }}</p>
+</article>
+{% endif %}
+{% endblock %}
