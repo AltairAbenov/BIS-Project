@@ -8,6 +8,14 @@
   <p class="muted counts">{{ _("Active: {a} admin · {m} manager(s) · {c} courier(s)", a=counts.get('admin', 0), m=counts.get('manager', 0), c=counts.get('courier', 0)) }}</p>
 </div>
 
+{% if new_password %}
+<section class="card temp-pass" role="alert">
+  <h2>{{ icon('key', 20) }} {{ _("Temporary password for {name}", name=new_password.name) }}</h2>
+  <p class="temp-pass__value"><code>{{ new_password.password }}</code></p>
+  <p class="muted small">{{ _("It is shown only now and is stored only as a hash. Give it to the person: after logging in they must choose their own password.") }}</p>
+</section>
+{% endif %}
+
 <div class="admin-grid">
   <section class="card flush">
     <div class="table-scroll">
@@ -16,16 +24,27 @@
       <tbody>
       {% for s in staff %}
         <tr class="{{ 'off' if not s['is_active'] }}">
-          <td>{{ s['full_name'] }}{% if s['staff_id'] == me %} <small class="muted">({{ _("you") }})</small>{% endif %}<br><small class="muted">{{ s['phone'] or '' }}</small></td>
+          <td>{{ s['full_name'] }}{% if s['staff_id'] == me %} <small class="muted">({{ _("you") }})</small>{% endif %}<br><small class="muted">{{ s['phone'] or '' }}</small>
+            {% if s['must_change_password'] %}<br><span class="tag">{{ _("temporary password") }}</span>{% endif %}</td>
           <td>{{ s['email'] }}</td>
           <td><span class="role role--{{ s['role'] }}">{{ _(s['role']) }}</span></td>
-          <td>{{ badge('active' if s['is_active'] else 'disabled') }}</td>
+          <td>{{ badge('deleted' if s['deleted_at'] else 'active' if s['is_active'] else 'disabled') }}</td>
           <td><small>{{ s['created_at'] }}</small></td>
           <td class="num">
-            {% if s['staff_id'] != me %}
-            <form method="post" action="{{ url_for('admin.staff_toggle', staff_id=s['staff_id'], action='disable' if s['is_active'] else 'enable') }}">
-              <button class="btn btn--sm {{ 'btn--danger' if s['is_active'] else '' }}" type="submit">{{ _('Disable') if s['is_active'] else _('Enable') }}</button>
-            </form>
+            {% if s['staff_id'] != me and not s['deleted_at'] %}
+            <div class="row-actions">
+              <form method="post" action="{{ url_for('admin.staff_toggle', staff_id=s['staff_id'], action='disable' if s['is_active'] else 'enable') }}">
+                <button class="btn btn--sm" type="submit">{{ _('Disable') if s['is_active'] else _('Enable') }}</button>
+              </form>
+              <form method="post" action="{{ url_for('admin.staff_reset', staff_id=s['staff_id']) }}"
+                    data-confirm="{{ _('Give {name} a new temporary password? The old password stops working.', name=s['full_name']) }}">
+                <button class="icon-btn" type="submit" title="{{ _('Reset password') }}" aria-label="{{ _('Reset password') }}">{{ icon('key', 16) }}</button>
+              </form>
+              <form method="post" action="{{ url_for('admin.staff_delete', staff_id=s['staff_id']) }}"
+                    data-confirm="{{ _('Delete the account of {name}? This cannot be undone.', name=s['full_name']) }}">
+                <button class="icon-btn icon-btn--danger" type="submit" title="{{ _('Delete account') }}" aria-label="{{ _('Delete account') }}">{{ icon('trash', 16) }}</button>
+              </form>
+            </div>
             {% endif %}
           </td>
         </tr>
@@ -59,4 +78,15 @@
     <button class="btn btn--primary btn--block" type="submit">{{ _("Create account") }}</button>
   </form>
 </div>
+
+{% if actions %}
+<section class="card admin-log">
+  <h2 class="sub first">{{ icon('shield', 18) }} {{ _("Last admin actions") }}</h2>
+  <ul class="attempts">
+    {% for a in actions %}
+      <li><span class="muted">{{ a['done_at'] }}</span> {{ a['admin_name'] }} · <b>{{ _(a['action']) }}</b> · {{ a['staff_name'] }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% endblock %}
