@@ -40,7 +40,7 @@
       {% if user_name %}
         <details class="umenu">
           <summary class="umenu__btn">
-            <span class="avatar avatar--{{ role }}">{{ (user_name.split()|map('first')|join(''))[:2]|upper }}</span>
+            <span class="avatar avatar--{{ role }}">{% if user_avatar %}<img src="{{ url_for('static', filename='img/' ~ user_avatar) }}" alt="">{% else %}{{ (user_name.split()|map('first')|join(''))[:2]|upper }}{% endif %}</span>
             <span class="umenu__who"><b>{{ user_name.split()[0] }}</b><small>{{ _(role) }}</small></span>
           </summary>
           <div class="umenu__pop">

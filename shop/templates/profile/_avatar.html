@@ -1,0 +1,15 @@
+{# Profile photo with "change" and "remove" (owner: Yeleussizova Zhannur, week 14). Import "with context". #}
+{% macro avatar_block(me, role, action, errors) %}
+<div class="avatar-edit">
+  <div class="avatar avatar--big avatar--{{ role }}">
+    {% if me['avatar'] %}<img src="{{ url_for('static', filename='img/' ~ me['avatar']) }}" alt="{{ me['full_name'] }}">
+    {% else %}{{ (me['full_name'].split()|map('first')|join(''))[:2]|upper }}{% endif %}
+  </div>
+  <form method="post" action="{{ action }}" enctype="multipart/form-data" class="avatar-form">
+    <label class="btn btn--sm">{{ _("New photo") }}<input class="sr-only" type="file" name="avatar" accept="image/jpeg,image/png,image/webp" data-autosubmit></label>
+    <noscript><button class="btn btn--sm" type="submit">{{ _("Upload") }}</button></noscript>
+    {% if me['avatar'] %}<button class="link link--danger small" type="submit" name="remove" value="1">{{ _("Remove") }}</button>{% endif %}
+    {% if errors.get('avatar') %}<small class="err">{{ _(errors['avatar']) }}</small>{% else %}<small class="muted">{{ _("JPG, PNG or WEBP, up to 1 MB") }}</small>{% endif %}
+  </form>
+</div>
+{% endmacro %}

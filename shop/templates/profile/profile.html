@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% from "_ui.html" import icon with context %}
 {% block title %}{{ _("My profile") }} · Online Shop{% endblock %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}"><script src="{{ url_for('static', filename='js/profile.js') }}" defer></script>{% endblock %}
 {% block content %}
+{% from "profile/_avatar.html" import avatar_block with context %}
 <section class="profile-head">
-  <div class="avatar avatar--big avatar--{{ me['role'] }}">{{ me['full_name'][:1] }}</div>
+  {{ avatar_block(me, me['role'], url_for('profile.avatar'), avatar_errors) }}
   <div>
     <h1>{{ me['full_name'] }}</h1>
     <p class="muted"><span class="role role--{{ me['role'] }}">{{ _(me['role']) }}</span> · {{ me['email'] }} · {{ _("with the shop since {date}", date=me['created_at'][:10]) }}</p>
@@ -19,6 +20,22 @@
   <div class="sc warn"><span>{{ _("Unpaid orders now") }}</span><b>{{ summary.unpaid }}</b></div>
   <div class="sc"><span>{{ _("Failed payment attempts") }}</span><b>{{ summary.failed_attempts }}</b></div>
   <div class="sc"><span>{{ _("Bestseller this month") }}</span><b class="small-b">{{ summary.top_product or '—' }}</b>{% if summary.top_product %}<small>{{ _("{n} sold", n=summary.top_sold) }}</small>{% endif %}</div>
+</section>
+{% endif %}
+
+{% if deliveries %}
+<section class="summary-cards" aria-label="{{ _('My deliveries') }}">
+  <div class="sc ok"><span>{{ _("Delivered by me") }}</span><b>{{ deliveries.delivered }}</b><small>{{ _("{n} this month", n=deliveries.month) }}</small></div>
+  <div class="sc"><span>{{ _("On the way with me") }}</span><b>{{ deliveries.on_the_way }}</b></div>
+  <div class="sc warn"><span>{{ _("Waiting for a courier") }}</span><b>{{ deliveries.waiting }}</b><small><a href="{{ url_for('courier.deliveries') }}">{{ _("Open deliveries") }}</a></small></div>
+</section>
+{% endif %}
+{% if accounts %}
+<section class="summary-cards" aria-label="{{ _('Accounts') }}">
+  <div class="sc"><span>{{ _("Active managers") }}</span><b>{{ accounts.managers }}</b></div>
+  <div class="sc"><span>{{ _("Active couriers") }}</span><b>{{ accounts.couriers }}</b></div>
+  <div class="sc warn"><span>{{ _("Disabled accounts") }}</span><b>{{ accounts.disabled }}</b></div>
+  <div class="sc ok"><span>{{ _("Customers") }}</span><b>{{ accounts.customers }}</b><small>{{ _("{n} companies (B2B)", n=accounts.companies) }}</small></div>
 </section>
 {% endif %}
 
