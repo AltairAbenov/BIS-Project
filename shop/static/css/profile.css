@@ -17,3 +17,17 @@
   .summary-cards { grid-template-columns: 1fr 1fr; }
   .profile-grid { grid-template-columns: 1fr; }
 }
+
+/* week 14: profile photo, customer account */
+.avatar-edit { display: grid; justify-items: center; gap: 8px; }
+.avatar--big { width: 88px; height: 88px; font-size: 1.9rem; }
+.avatar-form { display: grid; justify-items: center; gap: 4px; margin: 0; text-align: center; max-width: 160px; }
+.avatar-form .btn { cursor: pointer; }
+.avatar-form small { font-size: .74rem; }
+.profile-head { align-items: flex-start; }
+.profile-head > div:last-child { padding-top: 14px; }
+.profile-head p { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.summary-cards { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.last-orders { margin-bottom: 16px; }
+.last-orders .orow { grid-template-columns: auto auto 1fr auto; }
+.profile-grid { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }

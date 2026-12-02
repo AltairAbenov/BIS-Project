@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, badge with context %}
+{% from "profile/_avatar.html" import avatar_block with context %}
+{% block title %}{{ _("My account") }} · Online Shop{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}"><script src="{{ url_for('static', filename='js/profile.js') }}" defer></script>{% endblock %}
+{% macro field(name, label, value, type="text", hint="") %}
+  <label class="field {% if errors.get(name) %}has-error{% endif %}">
+    <span>{{ _(label) }}</span>
+    <input type="{{ type }}" name="{{ name }}" value="{{ form.get(name, value or '') }}">
+    {% if errors.get(name) %}<small class="err">{{ _(errors[name]) }}</small>{% elif hint %}<small class="muted">{{ _(hint) }}</small>{% endif %}
+  </label>
+{% endmacro %}
+{% block content %}
+<section class="profile-head">
+  {{ avatar_block(me, 'customer', url_for('profile.account_avatar'), errors) }}
+  <div>
+    <h1>{{ me['full_name'] }}</h1>
+    <p class="muted">
+      {% if me['company_name'] %}{{ icon('building', 16) }} {{ me['company_name'] }} · {{ _("BIN") }} {{ me['company_bin'] }}
+      {% else %}{{ _("Private buyer") }}{% endif %} · {{ me['email'] }}
+    </p>
+  </div>
+</section>
+
+<section class="summary-cards" aria-label="{{ _('My numbers') }}">
+  <div class="sc"><span>{{ _("Orders") }}</span><b>{{ stats.orders }}</b><small><a href="{{ url_for('customer.my_orders') }}">{{ _("All orders") }}</a></small></div>
+  <div class="sc ok"><span>{{ _("Paid") }}</span><b>{{ stats.paid|kzt }}</b></div>
+  <div class="sc warn"><span>{{ _("Waiting for payment") }}</span><b>{{ stats.unpaid }}</b></div>
+  <div class="sc"><span>{{ _("My reviews") }}</span><b>{{ stats.reviews }}</b></div>
+</section>
+
+{% if stats.last %}
+<section class="card last-orders">
+  <h2 class="sub first">{{ icon('box', 18) }} {{ _("Last orders") }}</h2>
+  <ul class="orders__list">
+    {% for o in stats.last %}
+      <li><a class="orow" href="{{ url_for('customer.order_detail', order_id=o['order_id']) }}">
+        <span class="orow__code">#{{ o['order_id'] }}</span><span class="muted">{{ o['order_date'] }}</span>
+        <span class="price">{{ o['total_amount']|kzt }}</span>{{ badge(o['payment_status']) }}</a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<div class="profile-grid">
+  <form class="card form" method="post" action="{{ url_for('profile.account_details') }}" novalidate>
+    <h2 class="sub first">{{ icon('user', 18) }} {{ _("My details") }}</h2>
+    {{ field("full_name", "Full name", me['full_name']) }}
+    {{ field("phone", "Phone", me['phone'], "tel", "Optional, Kazakhstan number, e.g. +7 701 123 45 67") }}
+    {{ field("address", "Delivery address", me['address'], hint="City, street, house / flat") }}
+    <label class="field"><span>{{ _("Email") }}</span><input value="{{ me['email'] }}" disabled><small class="muted">{{ _("The email is your login and cannot be changed.") }}</small></label>
+    <button class="btn btn--primary btn--block" type="submit">{{ _("Save details") }}</button>
+  </form>
+
+  <form class="card form" method="post" action="{{ url_for('profile.account_company') }}" novalidate>
+    <h2 class="sub first">{{ icon('building', 18) }} {{ _("Company (B2B)") }}</h2>
+    {% if not me['company_id'] %}<p class="muted small">{{ _("Buying for a company? Add it: the company name and BIN will be on your orders and documents.") }}</p>{% endif %}
+    {{ field("company_name", "Company name", me['company_name']) }}
+    {% if me['company_id'] %}
+      <label class="field"><span>{{ _("BIN") }}</span><input value="{{ me['company_bin'] }}" disabled><small class="muted">{{ _("The BIN identifies the company in documents and cannot be changed.") }}</small></label>
+    {% else %}
+      {{ field("bin", "BIN", "", hint="12 digits") }}
+    {% endif %}
+    {{ field("legal_address", "Legal address", me['company_address']) }}
+    <button class="btn btn--block" type="submit">{{ _("Save company") if me['company_id'] else _("Add company") }}</button>
+  </form>
+
+  <form class="card form" method="post" action="{{ url_for('profile.account_password') }}" novalidate>
+    <h2 class="sub first">{{ icon('lock', 18) }} {{ _("Change password") }}</h2>
+    {% for name, label in [('current', 'Current password'), ('new', 'New password'), ('repeat', 'Repeat new password')] %}
+      <label class="field {% if errors.get(name) %}has-error{% endif %}">
+        <span>{{ _(label) }}</span>
+        <input type="password" name="{{ name }}" autocomplete="{{ 'current-password' if name == 'current' else 'new-password' }}">
+        {% if errors.get(name) %}<small class="err">{{ _(errors[name]) }}</small>
+        {% elif name == 'new' %}<small class="muted">{{ _("8+ characters, a letter and a digit") }}</small>{% endif %}
+      </label>
+    {% endfor %}
+    <button class="btn btn--block" type="submit">{{ _("Change password") }}</button>
+  </form>
+</div>
+{% endblock %}
