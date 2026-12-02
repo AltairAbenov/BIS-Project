@@ -5,3 +5,19 @@
 .chip.zero { background: rgba(255, 92, 108, .1); color: var(--err); border-color: rgba(255, 92, 108, .35); }
 .mgr-orders { margin: 0 0 32px; min-width: 0; }
 .mgr-orders .toolbar input, .mgr-orders .toolbar select { height: 44px; }
+
+/* week 14: products added by the manager */
+.thumb-cell { width: 64px; }
+.thumb-cell .art { width: 52px; aspect-ratio: 1; border-radius: 8px; }
+.thumb-cell .art .icon { width: 26px; height: 26px; }
+.thumb-cell .art__brand, .thumb-cell .art__hero { display: none; }
+.stock-form { display: flex; gap: 6px; align-items: center; margin: 0; }
+.stock-input { width: 84px; height: 36px; text-align: right; }
+.stock-input.is-low { border-color: rgba(255, 181, 71, .5); color: var(--warn); }
+.product-form { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 32px; }
+.product-form .field input[type=file] { height: auto; padding: 10px; }
+.photo-now { width: 160px; }
+.feature-rows { display: grid; gap: 8px; }
+.feature-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.feature-row .input { height: 40px; }
+@media (max-width: 900px) { .product-form { grid-template-columns: 1fr; } }

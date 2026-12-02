@@ -12,6 +12,7 @@ a price by editing the cookie. The order itself is checked again on the server
 """
 from flask import session
 
+from ..catalog.pricing import discount_percent, unit_price
 from .orders import get_product
 
 MAX_QTY = 999
@@ -85,7 +86,9 @@ def lines(db):
             problem = "This product is out of stock."
         elif qty > p["stock_qty"]:
             problem = "Only {n} left in stock."
-        line = {**dict(p), "qty": qty, "line_total": qty * p["price"], "problem": problem}
+        unit = unit_price(p["price"], p["category"], qty)          # week 14: wholesale price (Aigerim)
+        line = {**dict(p), "qty": qty, "unit": unit, "discount": discount_percent(p["category"], qty),
+                "line_total": qty * unit, "problem": problem}
         result.append(line)
         total += line["line_total"]
     return result, total

@@ -18,13 +18,20 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // live total: <input data-price="12000" data-total="#total">; the server calculates the total again
+  // week 14 (Aigerim): data-tiers="1:12000,10:11400,50:10800" - wholesale price for the quantity
   const money = (n) => n.toLocaleString("ru-RU").replace(/\u00a0/g, " ") + " ₸";
   document.querySelectorAll("input[data-price]").forEach((input) => {
     const target = document.querySelector(input.dataset.total);
     if (!target) return;
+    const tiers = (input.dataset.tiers || "").split(",").filter(Boolean).map((t) => t.split(":").map(Number));
+    const priceFor = (n) => {
+      let price = Number(input.dataset.price);
+      tiers.forEach(([from, unit]) => { if (n >= from) price = unit; });
+      return price;
+    };
     const update = () => {
       const n = parseInt(input.value, 10);
-      target.textContent = money(Number.isInteger(n) && n > 0 ? n * Number(input.dataset.price) : 0);
+      target.textContent = money(Number.isInteger(n) && n > 0 ? n * priceFor(n) : 0);
     };
     input.addEventListener("input", update);
     update();

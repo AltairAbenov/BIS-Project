@@ -14,11 +14,16 @@ the order that already exists instead of a second order.
 Week 14 (new front): place_cart_order() saves the whole cart - many products -
 as ONE order in the same way: one transaction, every quantity checked, the
 stock reduced for every line, ROLLBACK if any line fails.
+
+Week 14 (Shointay Aigerim - wholesale prices): unit_price is the price for this
+quantity (from 10 pieces -5 %, from 50 pieces -10 %, see catalog/pricing.py).
+The server calculates it, the customer only sends the quantity.
 """
 import sqlite3
 from datetime import date
 
 from ..catalog.catalog import find_order_by_token
+from ..catalog.pricing import unit_price
 from ..catalog.stock import StockError, parse_quantity, take_from_stock
 
 
@@ -50,7 +55,8 @@ def place_order(db, customer_id, product_id, raw_qty, token=None):
     if error:
         raise OrderError(error)
 
-    total = qty * product["price"]
+    price = unit_price(product["price"], product["category"], qty)
+    total = qty * price
     try:
         cur = db.execute(
             "INSERT INTO Orders (customer_id, order_date, payment_status, total_amount, order_token) "
@@ -61,7 +67,7 @@ def place_order(db, customer_id, product_id, raw_qty, token=None):
         db.execute(
             "INSERT INTO Order_Items (order_id, product_id, quantity, unit_price) "
             "VALUES (?, ?, ?, ?)",
-            (order_id, product_id, qty, product["price"]),
+            (order_id, product_id, qty, price),
         )
         take_from_stock(db, product_id, qty)
         db.commit()
@@ -99,9 +105,9 @@ def place_cart_order(db, customer_id, cart, token=None):
         qty, error = parse_quantity(str(raw_qty), product["stock_qty"])
         if error:
             raise OrderError(f"{product['name']}: {error}")
-        lines.append((product, qty))
+        lines.append((product, qty, unit_price(product["price"], product["category"], qty)))
 
-    total = sum(qty * p["price"] for p, qty in lines)
+    total = sum(qty * price for _, qty, price in lines)
     try:
         cur = db.execute(
             "INSERT INTO Orders (customer_id, order_date, payment_status, total_amount, order_token) "
@@ -109,10 +115,10 @@ def place_cart_order(db, customer_id, cart, token=None):
             (customer_id, date.today().isoformat(), total, token),
         )
         order_id = cur.lastrowid
-        for product, qty in lines:
+        for product, qty, price in lines:
             db.execute(
                 "INSERT INTO Order_Items (order_id, product_id, quantity, unit_price) VALUES (?, ?, ?, ?)",
-                (order_id, product["product_id"], qty, product["price"]),
+                (order_id, product["product_id"], qty, price),
             )
             take_from_stock(db, product["product_id"], qty)
         db.commit()

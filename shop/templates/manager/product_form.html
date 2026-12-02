@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, art with context %}
+{% set editing = product is not none %}
+{% block title %}{{ _("Edit product") if editing else _("Add product") }} · {{ _("Manager") }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/manager.css') }}">{% endblock %}
+{% macro err(name) %}{% if errors.get(name) %}<small class="err">{{ _(errors[name]) }}</small>{% endif %}{% endmacro %}
+{% block content %}
+<nav class="crumbs"><a href="{{ url_for('manager.products') }}">{{ _("Products") }}</a> <span>/</span> <span>{{ values.get('name') if editing else _("Add product") }}</span></nav>
+<div class="page-head"><h1>{{ _("Edit product") if editing else _("Add product") }}</h1></div>
+
+{% if errors %}<div class="alert alert-error">{{ icon('alert', 18) }} <span>{{ _("Please fix the highlighted fields.") }}</span></div>{% endif %}
+
+<form class="product-form" method="post" enctype="multipart/form-data" novalidate data-once>
+  <section class="card form">
+    <h2 class="sub first">{{ icon('box', 18) }} {{ _("Product") }}</h2>
+    <label class="field {% if errors.get('name') %}has-error{% endif %}">
+      <span>{{ _("Name") }} <b>*</b></span>
+      <input name="name" value="{{ values.get('name', '') }}" maxlength="100" required>
+      {{ err('name') }}
+    </label>
+    <div class="form__row">
+      <label class="field {% if errors.get('category') %}has-error{% endif %}">
+        <span>{{ _("Category") }} <b>*</b></span>
+        <select name="category">
+          <option value="">—</option>
+          {% for c in categories %}<option value="{{ c }}" {% if c == values.get('category') %}selected{% endif %}>{{ c|tr }}</option>{% endfor %}
+          <option value="_new" {% if values.get('category') and values.get('category') not in categories %}selected{% endif %}>{{ _("+ New category") }}</option>
+        </select>
+        {{ err('category') }}
+      </label>
+      <label class="field">
+        <span>{{ _("New category (if chosen)") }}</span>
+        <input name="new_category" value="{{ values.get('category') if values.get('category') and values.get('category') not in categories else '' }}" maxlength="50">
+      </label>
+    </div>
+    <div class="form__row">
+      <label class="field {% if errors.get('brand') %}has-error{% endif %}">
+        <span>{{ _("Brand") }}</span>
+        <input name="brand" value="{{ values.get('brand') or '' }}" maxlength="50">
+        {{ err('brand') }}
+      </label>
+      <div class="form__row">
+        <label class="field {% if errors.get('price') %}has-error{% endif %}">
+          <span>{{ _("Price, ₸") }} <b>*</b></span>
+          <input name="price" inputmode="numeric" value="{{ values.get('price', '') }}">
+          {{ err('price') }}
+        </label>
+        <label class="field {% if errors.get('stock_qty') %}has-error{% endif %}">
+          <span>{{ _("Stock") }} <b>*</b></span>
+          <input name="stock_qty" inputmode="numeric" value="{{ values.get('stock_qty', '') }}">
+          {{ err('stock_qty') }}
+        </label>
+      </div>
+    </div>
+    <label class="field {% if errors.get('description') %}has-error{% endif %}">
+      <span>{{ _("Description (English)") }}</span>
+      <textarea name="description" rows="2" maxlength="300">{{ values.get('description') or '' }}</textarea>
+      {{ err('description') }}
+    </label>
+    <label class="field {% if errors.get('description_ru') %}has-error{% endif %}">
+      <span>{{ _("Description (Russian)") }}</span>
+      <textarea name="description_ru" rows="2" maxlength="300">{{ values.get('description_ru') or '' }}</textarea>
+      {{ err('description_ru') }}
+    </label>
+  </section>
+
+  <section class="card form">
+    <h2 class="sub first">{{ icon('camera', 18) }} {{ _("Photo") }}</h2>
+    {% if editing %}<div class="photo-now">{{ art(product) }}</div>{% endif %}
+    <label class="field {% if errors.get('photo') %}has-error{% endif %}">
+      <span>{{ _("JPG, PNG or WEBP, up to 2 MB") }}{% if editing %} · {{ _("leave empty to keep the photo") }}{% endif %}</span>
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+      {{ err('photo') }}
+    </label>
+
+    <h2 class="sub">{{ icon('sliders', 18) }} {{ _("Features") }}</h2>
+    <p class="muted small">{{ _("For PC parts use the names from the list, then the product works in the PC builder: Socket, Memory type, Form factor, TDP, Length, Wattage, Motherboard sizes, Max GPU length.") }}</p>
+    {% if errors.get('features') %}<p class="err small">{{ _(errors['features']) }}</p>{% endif %}
+    <datalist id="feature-names">{% for n in feature_names %}<option value="{{ n }}">{% endfor %}</datalist>
+    <div class="feature-rows">
+      {% set rows = features + [('', '')] * (10 - features|length) %}
+      {% for fname, fvalue in rows[:10] %}
+        <div class="feature-row">
+          <input class="input" name="feature_name" value="{{ fname }}" list="feature-names" placeholder="{{ _('Feature') }}" aria-label="{{ _('Feature name') }}" maxlength="50">
+          <input class="input" name="feature_value" value="{{ fvalue }}" placeholder="{{ _('Value') }}" aria-label="{{ _('Feature value') }}" maxlength="100">
+        </div>
+      {% endfor %}
+    </div>
+    <button class="btn btn--primary btn--lg btn--block" type="submit">{{ _("Save product") if editing else _("Add to the catalog") }}</button>
+  </section>
+</form>
+{% endblock %}
