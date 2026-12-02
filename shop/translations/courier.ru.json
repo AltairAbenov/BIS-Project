@@ -1,0 +1,21 @@
+{
+  "_comment": "Russian texts of the courier page (owner: Abenov Altair, week 14)",
+  "Deliveries": "Доставки",
+  "Delivered {time}": "Доставлен {time}",
+  "On the way with me": "Везу сейчас",
+  "You have no orders on the way.": "Сейчас вы ничего не везёте.",
+  "Waiting for a courier": "Ждут курьера",
+  "Only paid orders appear here.": "Здесь только оплаченные заказы.",
+  "No paid orders are waiting.": "Оплаченных заказов в ожидании нет.",
+  "Delivered by me": "Доставлено мной",
+  "Nothing delivered yet.": "Пока ничего не доставлено.",
+  "Take this order": "Взять заказ",
+  "Mark as delivered": "Отметить доставленным",
+  "Order #{id} does not exist.": "Заказа №{id} не существует.",
+  "Order #{id} is {status} - only paid orders can be delivered.": "Заказ №{id}: {status} — доставлять можно только оплаченные заказы.",
+  "Order #{id} was already taken by another courier.": "Заказ №{id} уже взял другой курьер.",
+  "Order #{id} cannot be taken: {e}": "Заказ №{id} нельзя взять: {e}",
+  "Order #{id} is not on the way with you.": "Заказ №{id} везёте не вы.",
+  "Order #{id} is yours. It is now on the way.": "Заказ №{id} ваш. Он в пути.",
+  "Order #{id} is delivered. Thank you!": "Заказ №{id} доставлен. Спасибо!"
+}

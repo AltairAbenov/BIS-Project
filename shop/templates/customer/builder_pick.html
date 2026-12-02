@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, art with context %}
+{% block title %}{{ _(slot_info[1]) }} · {{ _("PC builder") }}{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="{{ url_for('customer.builder_page') }}">{{ _("PC builder") }}</a> <span>/</span> <span>{{ _(slot_info[1]) }}</span></nav>
+<div class="page-head">
+  <h1>{{ icon(slot_info[2], 30) }} {{ _(slot_info[1]) }}</h1>
+  <span class="muted">{{ _("Compatible parts are on top. A red note says why a part does not fit.") }}</span>
+</div>
+
+<ul class="options">
+  {% for o in options %}
+  <li class="option{{ ' option--current' if current and current.product_id == o.product_id }}{{ ' option--bad' if o.problem }}">
+    <a href="{{ url_for('customer.product_page', product_id=o.product_id) }}" tabindex="-1">{{ art(o) }}</a>
+    <div class="option__main">
+      <a class="option__name" href="{{ url_for('customer.product_page', product_id=o.product_id) }}">{{ o.brand }} {{ o.name }}</a>
+      {% set c = cards.get(o.product_id, {}) %}
+      {% if c.get('chips') %}<ul class="chips">{% for ch in c['chips'] %}<li>{{ ch|tr }}</li>{% endfor %}</ul>{% endif %}
+      {% if o.problem %}<span class="option__why">{{ icon('alert', 14) }} {{ _(o.problem.text, **o.problem['values']) }}</span>{% endif %}
+      {% if o.stock_qty <= 0 %}<span class="stock stock--out">{{ _("Out of stock") }}</span>{% endif %}
+    </div>
+    <div class="option__side">
+      <span class="price">{{ o.price|kzt }}</span>
+      {% if current and current.product_id == o.product_id %}
+        <span class="badge badge--info">{{ _("Chosen") }}</span>
+      {% else %}
+        <form method="post" action="{{ url_for('customer.builder_choose', slot=slot) }}">
+          <input type="hidden" name="product_id" value="{{ o.product_id }}">
+          <button class="btn btn--sm{{ ' btn--primary' if not o.problem }}" type="submit" {% if o.stock_qty <= 0 %}disabled{% endif %}>{{ _("Choose anyway") if o.problem else _("Choose") }}</button>
+        </form>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

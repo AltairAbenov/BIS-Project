@@ -37,17 +37,19 @@ def check(test_id, name, ok, actual):
 
 
 # U1: the same product name again (different letter case)
+# (week 14: the catalog has more products now, so the tests compare with the number before)
 db = fresh_db()
+before = count(db, "SELECT COUNT(*) FROM Products")
 try:
     add_product(db, "wireless MOUSE", "Accessories", 9000, 10)
     check("U1", "Add 'wireless MOUSE' again", False, "accepted - duplicate product")
 except CatalogError as e:
-    check("U1", "Add 'wireless MOUSE' again", count(db, "SELECT COUNT(*) FROM Products") == 5, f"rejected: {e}")
+    check("U1", "Add 'wireless MOUSE' again", count(db, "SELECT COUNT(*) FROM Products") == before, f"rejected: {e}")
 
 # U2: a new product with a new name is accepted
 db = fresh_db()
 pid = add_product(db, "Laptop Stand", "Accessories", 9900, 20)
-check("U2", "Add a new product 'Laptop Stand'", count(db, "SELECT COUNT(*) FROM Products") == 6,
+check("U2", "Add a new product 'Laptop Stand'", count(db, "SELECT COUNT(*) FROM Products") == before + 1,
       f"saved as product #{pid}")
 
 # U3: the same feature twice for one product

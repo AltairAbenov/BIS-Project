@@ -1,0 +1,13 @@
+{
+  "_comment": "Russian texts of the catalog rules: stock, uniqueness, features (owner: Shointay Aigerim; translated in week 14 by Abenov Altair)",
+  "This product does not exist.": "Такого товара нет.",
+  "This product is out of stock.": "Этого товара нет в наличии.",
+  "Quantity must be a whole number, for example 1 or 2.": "Количество должно быть целым числом, например 1 или 2.",
+  "Quantity must be at least 1.": "Количество должно быть не меньше 1.",
+  "Only {n} left in stock. Choose a smaller quantity.": "На складе осталось только {n}. Выберите меньшее количество.",
+  "Not enough items in stock.": "На складе недостаточно товара.",
+  "A product called '{name}' already exists.": "Товар «{name}» уже есть в каталоге.",
+  "The product breaks a database rule: {e}": "Товар нарушает правило базы данных: {e}",
+  "Product {id} already has the feature '{name}'.": "У товара {id} уже есть характеристика «{name}».",
+  "The feature breaks a database rule: {e}": "Характеристика нарушает правило базы данных: {e}"
+}

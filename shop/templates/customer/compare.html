@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, art with context %}
+{% block title %}{{ _("Compare") }} · Online Shop{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ _("Comparison") }}</h1>
+  {% if products %}
+  <form method="post" action="{{ url_for('customer.compare_clear') }}"><button class="btn btn--sm btn--ghost" type="submit">{{ icon('trash', 16) }} {{ _("Clear") }}</button></form>
+  {% endif %}
+</div>
+
+{% if not products %}
+  <div class="empty">
+    {{ icon('compare', 44) }}
+    <h2>{{ _("Nothing to compare yet") }}</h2>
+    <p>{{ _("Press the compare button on up to 4 products in the catalog.") }}</p>
+    <a class="btn btn--primary" href="{{ url_for('customer.index') }}">{{ _("Open the catalog") }}</a>
+  </div>
+{% else %}
+  <p class="muted">{{ _("Rows where the products differ are highlighted. The lowest price is green.") }}</p>
+  <div class="compare__scroll">
+    <table class="ctable">
+      <thead>
+        <tr>
+          <th></th>
+          {% for p in products %}
+          <th>
+            <div class="ctable__prod">
+              <form method="post" action="{{ url_for('customer.compare_toggle', product_id=p['product_id']) }}">
+                <button class="icon-btn ctable__remove" type="submit" title="{{ _('Remove') }}" aria-label="{{ _('Remove') }}">{{ icon('close', 16) }}</button>
+              </form>
+              <a href="{{ url_for('customer.product_page', product_id=p['product_id']) }}">{{ art(p) }}</a>
+              <a href="{{ url_for('customer.product_page', product_id=p['product_id']) }}">{{ p['name'] }}</a>
+              {% if p['stock_qty'] > 0 and role in ('guest', 'customer') %}
+              <form method="post" action="{{ url_for('customer.cart_add', product_id=p['product_id'], next=request.path) }}">
+                <button class="btn btn--buy btn--sm" type="submit">{{ icon('cart', 16) }} {{ _("To cart") }}</button>
+              </form>
+              {% endif %}
+            </div>
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr><th>{{ _("Price") }}</th>{% for p in products %}<td class="{{ 'is-best' if p['price'] == cheapest and products|length > 1 }}">{{ p['price']|kzt }}</td>{% endfor %}</tr>
+        <tr><th>{{ _("Category") }}</th>{% for p in products %}<td>{{ p['category']|tr }}</td>{% endfor %}</tr>
+        <tr><th>{{ _("Brand") }}</th>{% for p in products %}<td>{{ p['brand'] or '—' }}</td>{% endfor %}</tr>
+        <tr><th>{{ _("Rating") }}</th>{% for p in products %}<td>{{ '★ ' ~ p['rating_avg'] if p['rating_avg'] else '—' }}</td>{% endfor %}</tr>
+        <tr><th>{{ _("In stock") }}</th>{% for p in products %}<td>{{ p['stock_qty'] }}</td>{% endfor %}</tr>
+        {% for name, values in rows %}
+          <tr class="{{ 'is-diff' if values|unique|list|length > 1 }}"><th>{{ name|tr }}</th>{% for v in values %}<td>{{ v|tr if v else '—' }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

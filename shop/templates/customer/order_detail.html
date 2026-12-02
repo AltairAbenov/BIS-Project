@@ -1,54 +1,86 @@
 {% extends "base.html" %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/customer.css') }}">{% endblock %}
-{% block title %}Order #{{ order['order_id'] }} · Online Shop{% endblock %}
+{% from "_ui.html" import icon, art, badge with context %}
+{% block title %}{{ _("Order #{id}", id=order['order_id']) }} · Online Shop{% endblock %}
 {% block content %}
-<p class="crumbs"><a href="{{ url_for('customer.my_orders') }}">My orders</a> / Order #{{ order['order_id'] }}</p>
-<section class="form-card wide">
-  <div class="order-head">
-    <h1>Order #{{ order['order_id'] }}</h1>
-    <span class="badge badge-{{ order['payment_status'] }}">{{ order['payment_status'] }}</span>
+<nav class="crumbs"><a href="{{ url_for('customer.my_orders') }}">{{ _("My orders") }}</a> <span>/</span> <span>{{ _("Order #{id}", id=order['order_id']) }}</span></nav>
+
+<div class="order__head">
+  <div>
+    <span class="eyebrow">{{ _("Placed on {date}", date=order['order_date']) }}</span>
+    <h1 class="order__code">{{ _("Order #{id}", id=order['order_id']) }}</h1>
   </div>
-  <p class="muted">Placed on {{ order['order_date'] }} by {{ order['full_name'] }} · Delivery to {{ order['address'] }}</p>
-  {% if delivery %}
-    <div class="delivery">Delivery:
-      {% if delivery.status == 'waiting' %}<span class="badge badge-waiting">waiting for a courier</span>
-      {% elif delivery.status == 'on_the_way' %}<span class="badge badge-on_the_way">on the way</span> <span class="muted">courier {{ delivery.courier }}</span>
-      {% else %}<span class="badge badge-delivered">delivered</span> <span class="muted">{{ delivery.delivered_at }}</span>{% endif %}
-    </div>
-  {% endif %}
+  {{ badge(order['payment_status']) }}
+</div>
 
-  <table class="tbl">
-    <thead><tr><th>Product</th><th class="num">Quantity</th><th class="num">Price</th><th class="num">Sum</th></tr></thead>
-    <tbody>
-    {% for it in items %}
-      <tr><td>{{ it['name'] }}</td><td class="num">{{ it['quantity'] }}</td>
-          <td class="num">{{ it['unit_price']|kzt }}</td><td class="num">{{ it['line_total']|kzt }}</td></tr>
-    {% endfor %}
-    </tbody>
-    <tfoot><tr><td colspan="3">Total</td><td class="num">{{ order['total_amount']|kzt }}</td></tr></tfoot>
-  </table>
+<div class="order__body">
+  <div class="order__main">
+    <section class="card">
+      {% if delivery %}
+        <div class="delivery">{{ icon('truck', 20) }} {{ _("Delivery:") }}
+          {% if delivery.status == 'waiting' %}{{ badge('waiting') }}
+          {% elif delivery.status == 'on_the_way' %}{{ badge('on_the_way') }} <span class="muted">{{ _("courier {name}", name=delivery.courier) }}</span>
+          {% else %}{{ badge('delivered') }} <span class="muted">{{ delivery.delivered_at }}</span>{% endif %}
+        </div>
+      {% endif %}
+      <div class="table-scroll">
+      <table class="tbl">
+        <thead><tr><th>{{ _("Product") }}</th><th class="num">{{ _("Quantity") }}</th><th class="num">{{ _("Price") }}</th><th class="num">{{ _("Sum") }}</th></tr></thead>
+        <tbody>
+        {% for it in items %}
+          <tr><td><a href="{{ url_for('customer.product_page', product_id=it['product_id']) }}">{{ it['name'] }}</a>
+                  {% if order['payment_status'] == 'paid' %}<br><a class="small" href="{{ url_for('customer.product_page', product_id=it['product_id']) }}#reviews">{{ _("leave a review") }}</a>{% endif %}</td>
+              <td class="num">{{ it['quantity'] }}</td>
+              <td class="num">{{ it['unit_price']|kzt }}</td><td class="num">{{ it['line_total']|kzt }}</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr class="vat"><td colspan="3">{{ _("including VAT 12%") }}</td><td class="num">{{ (order['total_amount'] * 12 / 112)|round|int|kzt }}</td></tr>
+          <tr><td colspan="3">{{ _("Total") }}</td><td class="num">{{ order['total_amount']|kzt }}</td></tr>
+        </tfoot>
+      </table>
+      </div>
+    </section>
 
-  {% if payments %}
-    <h2 class="sub">Payment attempts</h2>
-    <ul class="attempts">
-      {% for p in payments %}
-        <li><span class="badge badge-{{ p['status'] }}">{{ p['status'] }}</span> {{ p['method'] }} · {{ p['paid_at'] }}</li>
-      {% endfor %}
-    </ul>
-  {% endif %}
+    {% if payments %}
+    <section class="card">
+      <h2>{{ _("Payment attempts") }}</h2>
+      <ul class="attempts">
+        {% for p in payments %}
+          <li>{{ badge(p['status']) }} {{ _(p['method']) }} · <span class="muted">{{ p['paid_at'] }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
 
-  {% if order['payment_status'] in ('pending', 'failed') %}
-    <div class="actions">
-      <a class="btn btn-big" href="{{ url_for('payments.pay', order_id=order['order_id']) }}">{{ 'Try to pay again' if order['payment_status'] == 'failed' else 'Pay now' }}</a>
-      <form method="post" action="{{ url_for('payments.cancel', order_id=order['order_id']) }}"
-            onsubmit="return confirm('Cancel order #{{ order['order_id'] }}? The items will go back to the warehouse.');">
-        <button class="btn btn-big btn-danger" type="submit">Cancel order</button>
-      </form>
-    </div>
-  {% elif order['payment_status'] == 'paid' %}
-    <p class="note ok">Paid. You can now <a href="{{ url_for('customer.product_page', product_id=items[0]['product_id']) }}#reviews">leave a review</a> for the product.</p>
-  {% elif order['payment_status'] == 'cancelled' %}
-    <p class="note">This order is cancelled. The items went back to the warehouse.</p>
-  {% endif %}
-</section>
+  <aside class="order__side">
+    <section class="card">
+      <h2>{{ _("Buyer") }}</h2>
+      <div class="buyer">
+        {{ icon('building' if order['company_name'] else 'user', 22) }}
+        <div>
+          {% if order['company_name'] %}<b>{{ order['company_name'] }}</b><span class="muted small">{{ _("BIN") }} {{ order['company_bin'] }}</span>{% endif %}
+          <span>{{ order['full_name'] }}</span>
+        </div>
+      </div>
+      <p class="muted small-gap">{{ _("Delivery to {address}", address=order['address']) }}</p>
+    </section>
+
+    <section class="card">
+      {% if order['payment_status'] in ('pending', 'failed') %}
+        <div class="actions">
+          <a class="btn btn--buy btn--lg btn--block" href="{{ url_for('payments.pay', order_id=order['order_id']) }}">{{ icon('card', 20) }} {{ _("Try to pay again") if order['payment_status'] == 'failed' else _("Pay now") }}</a>
+          <form class="btn--block" method="post" action="{{ url_for('payments.cancel', order_id=order['order_id']) }}"
+                data-confirm="{{ _('Cancel order #{id}? The items will go back to the warehouse.', id=order['order_id']) }}">
+            <button class="btn btn--danger btn--block" type="submit">{{ _("Cancel order") }}</button>
+          </form>
+        </div>
+      {% elif order['payment_status'] == 'paid' %}
+        <p class="note ok">{{ _("Paid. Thank you! You can leave a review for every product of the order.") }}</p>
+      {% elif order['payment_status'] == 'cancelled' %}
+        <p class="note">{{ _("This order is cancelled. The items went back to the warehouse.") }}</p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
 {% endblock %}

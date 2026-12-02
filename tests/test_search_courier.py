@@ -68,20 +68,25 @@ check("S1", "Search by a feature: “bluetooth”", r == ["Wireless Mouse"], f"f
 r = names(c, "/?q=usb-c+1tb")
 check("S2", "Two words: “usb-c 1tb”", r == ["External SSD 1TB"], f"found: {r}")
 
+# week 14: the catalog grew from 5 to 74 products, so the expected list is read from the database
 r = names(c, "/?min_price=10000&max_price=30000&sort=price_asc")
-check("S3", "Price 10 000 – 30 000, cheapest first", r == ["Wireless Mouse", "Mechanical Keyboard"], f"found: {r}")
+expected = [n for (n,) in sqlite3.connect(db).execute(
+    "SELECT name FROM Products WHERE price BETWEEN 10000 AND 30000 ORDER BY price, name")]
+check("S3", "Price 10 000 – 30 000, cheapest first", r == expected and r[0] == "Wireless Mouse",
+      f"{len(r)} products, from {r[0]} to {r[-1]}")
 
 page = c.get("/?min_price=30000&max_price=10000").data.decode()
 check("S4", "Price “from” bigger than “to”", "swapped" in page and "Mechanical Keyboard" in page,
       "prices swapped, results shown")
 
 r = names(c, "/?sort=bestsellers")
-check("S5", "Sort: bestsellers", r[0] == "Wireless Mouse" and r[-1] == '27" Monitor',
-      f"first {r[0]} (5 sold), last {r[-1]} (0 sold)")
+check("S5", "Sort: bestsellers", r[0] == "Wireless Mouse" and r.index('27" Monitor') > r.index("Mechanical Keyboard"),
+      f"first {r[0]} (5 sold), 27\" Monitor (0 sold) after the keyboard (2 sold)")
 
 run(db, "UPDATE Products SET stock_qty = 0 WHERE name = 'USB-C Adapter'")
 r = names(c, "/?in_stock=1")
-check("S6", "In stock only", "USB-C Adapter" not in r and len(r) == 4, f"{len(r)} products, adapter hidden")
+in_stock = one(db, "SELECT COUNT(*) FROM Products WHERE stock_qty > 0")
+check("S6", "In stock only", "USB-C Adapter" not in r and len(r) == in_stock, f"{len(r)} products, adapter hidden")
 
 r = names(c, "/?q=zzz")
 check("S7", "Nothing found", r == [] and "Nothing found" in c.get("/?q=zzz").data.decode(), "message shown")

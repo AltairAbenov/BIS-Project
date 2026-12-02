@@ -1,64 +1,88 @@
 {% extends "base.html" %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/customer.css') }}">{% endblock %}
-{% from "_stars.html" import stars %}
+{% from "_ui.html" import icon, product_card with context %}
+{% block title %}{{ _("Online Shop: IT for business and home") }}{% endblock %}
 {% block content %}
+{% if not filtered %}
 <section class="hero">
-  <h1>Computer accessories, delivered across Kazakhstan</h1>
-  <p>Choose a product, read real reviews from buyers, order and pay online.</p>
-  {% if not user_name %}
-    <a class="btn btn-big" href="{{ url_for('customer.register') }}">Create an account</a>
-  {% endif %}
-</section>
-
-<form class="toolbar search-form" method="get" action="{{ url_for('customer.index') }}" role="search">
-  <input class="search" type="search" name="q" value="{{ f.q }}" placeholder="Search: name, category or feature (e.g. bluetooth, 1 TB)" aria-label="Search products">
-  <select name="category" aria-label="Category">
-    <option value="">All categories</option>
-    {% for c in categories %}
-      <option value="{{ c }}" {% if c == f.category %}selected{% endif %}>{{ c }}</option>
-    {% endfor %}
-  </select>
-  <div class="price-range">
-    <input type="text" inputmode="numeric" name="min_price" value="{{ f.min_price if f.min_price is not none }}" placeholder="Price from" aria-label="Price from">
-    <span>–</span>
-    <input type="text" inputmode="numeric" name="max_price" value="{{ f.max_price if f.max_price is not none }}" placeholder="to, ₸" aria-label="Price to">
+  <div class="hero__copy">
+    <span class="eyebrow">{{ icon('building', 16) }} {{ _("For companies and private buyers · Kazakhstan") }}</span>
+    <h1>{{ _("IT equipment from a cable to licenses") }}</h1>
+    <p>{{ _("Computers, PC parts, network and software. Companies register by BIN and get prices with VAT; anyone can build a PC in the constructor.") }}</p>
+    <div class="row">
+      <a class="btn btn--primary btn--lg" href="{{ url_for('customer.builder_page') }}">{{ icon('cpu', 20) }} {{ _("Build a PC") }}</a>
+      {% if not user_name %}<a class="btn btn--lg" href="{{ url_for('customer.register') }}">{{ _("Register a company") }}</a>{% endif %}
+    </div>
   </div>
-  <label class="check"><input type="checkbox" name="in_stock" value="1" {% if f.in_stock %}checked{% endif %}> In stock only</label>
-  <select name="sort" aria-label="Sort by">
-    {% for key, (label, _) in sorts.items() %}
-      <option value="{{ key }}" {% if key == f.sort %}selected{% endif %}>{{ label }}</option>
-    {% endfor %}
-  </select>
-  <button class="btn" type="submit">Show</button>
-  {% if f.q or f.category or f.min_price is not none or f.max_price is not none or f.in_stock %}<a class="reset" href="{{ url_for('customer.index') }}">Reset</a>{% endif %}
-</form>
-{% if f.note %}<div class="alert alert-info">{{ f.note }}</div>{% endif %}
-
-<h2 class="section-title">Catalog <span class="count">{{ products|length }} product{{ 's' if products|length != 1 }}{% if f.q %} for “{{ f.q }}”{% endif %} · {{ sorts[f.sort][0] }}</span></h2>
-{% if products %}
-<div class="grid">
-  {% for p in products %}
-  <article class="card">
-    <a class="card-link" href="{{ url_for('customer.product_page', product_id=p['product_id']) }}">
-      <div class="thumb">{{ p['name']|initial }}</div>
-      <div class="cat">{{ p['category'] }}</div>
-      <h3>{{ p['name'] }}</h3>
-    </a>
-    {% if hints.get(p['product_id']) %}<div class="hit">Found in: {{ hints[p['product_id']] }}</div>{% endif %}
-    <div class="card-rating">{{ stars(p['rating_avg'], p['rating_count']) }}</div>
-    <div class="price">{{ p['price']|kzt }}</div>
-    {% if f.sort == 'bestsellers' %}<div class="sold">Sold: {{ p['sold'] }}</div>{% endif %}
-    {% if p['stock_qty'] > 0 %}
-      <div class="stock in">In stock: {{ p['stock_qty'] }}</div>
-      <a class="btn btn-wide" href="{{ url_for('customer.product_page', product_id=p['product_id']) }}">View and order</a>
-    {% else %}
-      <div class="stock out">Out of stock</div>
-      <a class="btn btn-wide btn-muted" href="{{ url_for('customer.product_page', product_id=p['product_id']) }}">View details</a>
-    {% endif %}
-  </article>
-  {% endfor %}
-</div>
-{% else %}
-  <div class="form-card wide"><p>Nothing found. Try another word or <a href="{{ url_for('customer.index') }}">show all products</a>.</p></div>
+  <ul class="hero__perks">
+    <li>{{ icon('building', 26) }}<b>{{ _("B2B by BIN") }}</b><span>{{ _("A company account for TOO and IP, prices include VAT 12%.") }}</span></li>
+    <li>{{ icon('cpu', 26) }}<b>{{ _("PC builder") }}</b><span>{{ _("Incompatible parts are highlighted at once.") }}</span></li>
+    <li>{{ icon('compare', 26) }}<b>{{ _("Comparison") }}</b><span>{{ _("Up to 4 products side by side.") }}</span></li>
+    <li>{{ icon('star', 26) }}<b>{{ _("Honest reviews") }}</b><span>{{ _("Only customers who paid for the product can rate it.") }}</span></li>
+  </ul>
+</section>
 {% endif %}
+
+<div class="catalog__top">
+  <h2>{% if f.category %}{{ f.category|tr }}{% else %}{{ _("Catalog") }}{% endif %}</h2>
+  <button class="btn btn--sm filters__toggle" type="button" data-toggle="#filters">{{ icon('sliders', 18) }} {{ _("Filters") }}</button>
+</div>
+
+<div class="catalog__body">
+  <form class="filters" id="filters" method="get" action="{{ url_for('customer.index') }}" role="search">
+    <input type="hidden" name="q" value="{{ f.q }}">
+    <fieldset>
+      <legend>{{ _("Categories") }}</legend>
+      <a class="cat-link{{ ' is-on' if not f.category }}" href="{{ url_for('customer.index', q=f.q or None, sort=f.sort) }}">{{ icon('box', 18) }} {{ _("All products") }} <small>{{ total }}</small></a>
+    </fieldset>
+    {% for label, gicon, cats in groups %}
+    <fieldset>
+      <legend>{{ icon(gicon, 18) }} {{ _(label) }}</legend>
+      {% for c, n in cats %}
+        <a class="cat-link{{ ' is-on' if c == f.category }}" href="{{ url_for('customer.index', category=c, q=f.q or None, sort=f.sort) }}">{{ icon(icon_for(c), 16) }} {{ c|tr }} <small>{{ n }}</small></a>
+      {% endfor %}
+    </fieldset>
+    {% endfor %}
+    <input type="hidden" name="category" value="{{ f.category }}">
+    <fieldset>
+      <legend>{{ _("Price, ₸") }}</legend>
+      <div class="price-range">
+        <input type="text" inputmode="numeric" name="min_price" value="{{ f.min_price if f.min_price is not none }}" placeholder="{{ _('from') }}" aria-label="{{ _('Price from') }}">
+        <span>–</span>
+        <input type="text" inputmode="numeric" name="max_price" value="{{ f.max_price if f.max_price is not none }}" placeholder="{{ _('to') }}" aria-label="{{ _('Price to') }}">
+      </div>
+    </fieldset>
+    <label class="check"><input type="checkbox" name="in_stock" value="1" {% if f.in_stock %}checked{% endif %}> {{ _("In stock only") }}</label>
+    <fieldset>
+      <legend>{{ _("Sort by") }}</legend>
+      <select class="select" name="sort" aria-label="{{ _('Sort by') }}">
+        {% for key, (label, _sql) in sorts.items() %}
+          <option value="{{ key }}" {% if key == f.sort %}selected{% endif %}>{{ _(label) }}</option>
+        {% endfor %}
+      </select>
+    </fieldset>
+    <button class="btn btn--primary" type="submit">{{ _("Show") }}</button>
+    {% if filtered %}<a class="reset" href="{{ url_for('customer.index') }}">{{ _("Reset filters") }}</a>{% endif %}
+  </form>
+
+  <section aria-label="{{ _('Products') }}">
+    {% if f.note %}<div class="alert alert-info">{{ icon('bolt', 18) }} <span>{{ _(f.note) }}</span></div>{% endif %}
+    <div class="catalog__status">
+      <span>{{ _("{n} products", n=products|length) }}{% if f.q %} · {{ _("search: “{q}”", q=f.q) }}{% endif %} · {{ _(sorts[f.sort][0]) }}</span>
+      {% if f.q %}<a class="chip-btn" href="{{ url_for('customer.index', category=f.category or None) }}">{{ icon('close', 14) }} {{ f.q }}</a>{% endif %}
+    </div>
+    {% if products %}
+    <div class="grid">
+      {% for p in products %}
+        {{ product_card(p, cards.get(p['product_id'], {}), hints.get(p['product_id']), show_sold=(f.sort == 'bestsellers')) }}
+      {% endfor %}
+    </div>
+    {% else %}
+      <div class="empty">
+        {{ icon('search', 40) }}
+        <h2>{{ _("Nothing found") }}</h2>
+        <p>{{ _("Try another word or") }} <a href="{{ url_for('customer.index') }}">{{ _("show all products") }}</a>.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

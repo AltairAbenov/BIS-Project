@@ -1,44 +1,63 @@
 {% extends "base.html" %}
-{% block title %}Register · Online Shop{% endblock %}
+{% from "_ui.html" import icon with context %}
+{% block title %}{{ _("Register") }} · Online Shop{% endblock %}
+{% macro field(name, label, type="text", required=true, hint="", extra="") %}
+  <label class="field {% if errors.get(name) %}has-error{% endif %}">
+    <span>{{ _(label) }}{% if required %} <b>*</b>{% endif %}</span>
+    <input type="{{ type }}" name="{{ name }}" value="{{ form[name] }}" {% if required %}required{% endif %} autocomplete="off" {{ extra|safe }}>
+    {% if errors.get(name) %}<small class="err">{{ _(errors[name]) }}</small>
+    {% elif hint %}<small class="muted">{{ _(hint) }}</small>{% endif %}
+  </label>
+{% endmacro %}
 {% block content %}
-<section class="form-card">
-  <h1>Create an account</h1>
-  <p class="muted">We need these details to deliver your orders.</p>
+<div class="auth">
+  <section class="card">
+    <h1>{{ _("Create an account") }}</h1>
+    <p class="muted">{{ _("We need these details to deliver your orders and to write the documents.") }}</p>
 
-  {% if errors %}
-    <div class="alert alert-error">Please fix the highlighted fields.</div>
-  {% endif %}
+    {% if errors %}<div class="alert alert-error">{{ icon('alert', 18) }} <span>{{ _("Please fix the highlighted fields.") }}</span></div>{% endif %}
 
-  <form method="post" novalidate>
-    {% macro field(name, label, type="text", required=true, hint="") %}
-      <label class="field {% if errors.get(name) %}has-error{% endif %}">
-        <span>{{ label }}{% if required %} <b>*</b>{% endif %}</span>
-        <input type="{{ type }}" name="{{ name }}" value="{{ form[name] }}"
-               {% if required %}required{% endif %} autocomplete="off">
-        {% if errors.get(name) %}<small class="err">{{ errors[name] }}</small>
-        {% elif hint %}<small class="muted">{{ hint }}</small>{% endif %}
-      </label>
-    {% endmacro %}
+    <form class="form" method="post" novalidate>
+      <div class="seg" role="radiogroup" aria-label="{{ _('Who is buying') }}">
+        <label><input type="radio" name="account_type" value="company" {% if form.account_type == 'company' %}checked{% endif %}> {{ icon('building', 18) }} {{ _("Company (B2B)") }}</label>
+        <label><input type="radio" name="account_type" value="person" {% if form.account_type == 'person' %}checked{% endif %}> {{ icon('user', 18) }} {{ _("Private person") }}</label>
+      </div>
 
-    {{ field("full_name", "Full name", hint="Letters only, e.g. Aigerim Shointay or Айгерим Шойынтай") }}
-    {{ field("email", "Email", "email", hint="Used as your login. Must be unique.") }}
-    {{ field("phone", "Phone", "tel", required=false, hint="Optional, Kazakhstan number, e.g. +7 701 123 45 67") }}
-    {{ field("address", "Delivery address", hint="City, street, house / flat") }}
-    <div class="row">
-      {{ field("password", "Password", "password", hint="8+ characters, a letter and a digit") }}
-      {{ field("password2", "Repeat password", "password") }}
+      <fieldset class="form__group" data-company-fields {% if form.account_type != 'company' %}hidden{% endif %}>
+        <legend>{{ icon('building', 16) }} {{ _("Company") }}</legend>
+        {{ field("company_name", "Company name", hint="For example Steppe Logistics LLP") }}
+        <div class="form__row">
+          {{ field("bin", "BIN", hint="12 digits", extra='inputmode="numeric" maxlength="14"') }}
+          {{ field("legal_address", "Legal address") }}
+        </div>
+      </fieldset>
+
+      {{ field("full_name", "Full name", hint="Letters only, e.g. Aigerim Shointay or Айгерим Шойынтай") }}
+      <div class="form__row">
+        {{ field("email", "Email", "email", hint="Used as your login. Must be unique.") }}
+        {{ field("phone", "Phone", "tel", required=false, hint="Optional, Kazakhstan number, e.g. +7 701 123 45 67") }}
+      </div>
+      {{ field("address", "Delivery address", hint="City, street, house / flat") }}
+      <div class="form__row">
+        {{ field("password", "Password", "password", hint="8+ characters, a letter and a digit", extra="data-password") }}
+        {{ field("password2", "Repeat password", "password", extra="data-password") }}
+      </div>
+      <label class="show-pw"><input type="checkbox" id="show-pw"> {{ _("Show passwords") }}</label>
+
+      <button class="btn btn--primary btn--lg btn--block" type="submit">{{ _("Register") }}</button>
+      <p class="muted small-gap">{{ _("Already have an account?") }} <a href="{{ url_for('auth.login', next=request.args.get('next')) }}">{{ _("Log in") }}</a></p>
+    </form>
+  </section>
+
+  <aside class="auth__side">
+    <div class="card">
+      <h2>{{ _("Why a company account") }}</h2>
+      <ul class="ticks">
+        <li>{{ icon('check', 16) }} <span>{{ _("Prices with VAT 12% and the company name and BIN on every order.") }}</span></li>
+        <li>{{ icon('check', 16) }} <span>{{ _("Build office PCs in the constructor and order them in one cart.") }}</span></li>
+        <li>{{ icon('check', 16) }} <span>{{ _("Private buyers can register too: just choose “Private person”.") }}</span></li>
+      </ul>
     </div>
-
-    <label class="show-pw"><input type="checkbox" id="show-pw"> Show passwords</label>
-
-    <button class="btn btn-big btn-wide" type="submit">Register</button>
-    <p class="muted small-gap">Already have an account? <a href="{{ url_for('auth.login', next=request.args.get('next')) }}">Log in</a></p>
-  </form>
-</section>
-<script>
-  document.getElementById("show-pw").addEventListener("change", (e) => {
-    document.querySelectorAll('input[name=password], input[name=password2]')
-      .forEach((i) => { i.type = e.target.checked ? "text" : "password"; });
-  });
-</script>
+  </aside>
+</div>
 {% endblock %}

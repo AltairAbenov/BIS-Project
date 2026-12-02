@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, art with context %}
+{% block title %}{{ _("PC builder") }} · Online Shop{% endblock %}
+{% block content %}
+<div class="builder__head">
+  <div>
+    <h1>{{ _("PC builder") }}</h1>
+    <p class="muted">{{ _("Choose the parts in any order: incompatible ones are highlighted at once.") }}</p>
+  </div>
+  <div class="presets">
+    <span class="muted small">{{ _("Start from a ready build:") }}</span>
+    {% for key, (label, _parts) in presets.items() %}
+      <form method="post" action="{{ url_for('customer.builder_preset', name=key) }}"><button class="chip-btn" type="submit">{{ _(label) }}</button></form>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="builder__body">
+  <ul class="slots">
+    {% for slot, (category, label, ic) in slots.items() %}
+      {% set p = build.get(slot) %}
+      {% set state = verdict.slot_state[slot] %}
+      <li class="slot slot--{{ state }}">
+        <div class="slot__icon">{% if p %}{{ art(p) }}{% else %}{{ icon(ic, 28) }}{% endif %}</div>
+        <div class="slot__main">
+          <span class="slot__label">{{ _(label) }}{% if slot == 'gpu' %} · <small>{{ _("optional if the processor has graphics") }}</small>{% endif %}</span>
+          {% if p %}
+            <a class="slot__name" href="{{ url_for('customer.product_page', product_id=p.product_id) }}">{{ p.brand }} {{ p.name }}</a>
+          {% else %}
+            <span class="slot__empty">{{ _("Not chosen") }}</span>
+          {% endif %}
+        </div>
+        <span class="slot__price">{% if p %}{{ p.price|kzt }}{% endif %}</span>
+        <div class="slot__actions">
+          <a class="btn btn--sm" href="{{ url_for('customer.builder_pick', slot=slot) }}">{{ _("Change") if p else _("Choose") }}</a>
+          {% if p %}
+          <form method="post" action="{{ url_for('customer.builder_remove', slot=slot) }}">
+            <button class="icon-btn" type="submit" title="{{ _('Remove') }}" aria-label="{{ _('Remove') }}">{{ icon('close', 16) }}</button>
+          </form>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+
+  <aside class="bsummary">
+    {% set need = verdict.watts %}
+    {% set psu = verdict.psu_watts %}
+    {% set scale = [need * 1.6, psu * 1.1, 600]|max %}
+    <div class="meter meter--{{ 'error' if psu and psu < need else 'warn' if psu and psu < verdict.recommended_psu else 'ok' if psu else 'none' }}">
+      <div class="meter__head"><span>{{ icon('bolt', 16) }} {{ _("Power") }}</span><strong>{{ _("~{w} W", w=need) if need else '—' }}</strong></div>
+      <div class="meter__track">
+        <div class="meter__fill" data-width="{{ ((need / scale) * 100)|round(1) }}"></div>
+        {% if psu %}<div class="meter__mark" data-left="{{ ((psu / scale) * 100)|round(1) }}" title="{{ _('Power supply') }}"></div>{% endif %}
+      </div>
+      <div class="meter__legend">
+        <span>{{ _("recommended: {w} W", w=verdict.recommended_psu) if verdict.recommended_psu else _("add a processor") }}</span>
+        <span>{{ _("power supply: {w} W", w=psu) if psu else _("no power supply yet") }}</span>
+      </div>
+    </div>
+
+    {% if not build %}
+      <p class="muted">{{ _("Add the first part or start from a ready build.") }}</p>
+    {% elif verdict.can_order %}
+      <div class="verdict verdict--ok">{{ icon('check', 18) }} {{ _("Everything is compatible") }}</div>
+    {% elif not verdict.ok %}
+      <div class="verdict verdict--error">{{ icon('alert', 18) }} {{ _("This PC cannot be built yet") }}</div>
+    {% else %}
+      <div class="verdict verdict--warn">{{ icon('bolt', 18) }} {{ _("Compatible so far, choose the missing parts") }}</div>
+    {% endif %}
+
+    {% if verdict.issues %}
+    <ul class="issues">
+      {% for i in verdict.issues %}
+        {% set vals = {} %}
+        {% for k, v in i['values'].items() %}{% set _x = vals.update({k: _(v) if k == 'part' else v}) %}{% endfor %}
+        <li class="issue issue--{{ i.level }}">{{ icon('alert' if i.level == 'error' else 'bolt', 14) }}<span>{{ _(i.text, **vals) }}</span></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    <div class="bsummary__total">
+      <span>{{ _("Build total") }}</span>
+      <span class="price price--xl">{{ total|kzt }}</span>
+    </div>
+    <form method="post" action="{{ url_for('customer.builder_to_cart') }}">
+      {% if assembly %}
+      <label class="check"><input type="checkbox" name="assembly" value="1" checked> {{ _("Assemble and test it for me (+{price})", price=assembly['price']|kzt) }}</label>
+      {% endif %}
+      <button class="btn btn--buy btn--lg btn--block" type="submit" {% if not verdict.can_order %}disabled{% endif %}>{{ icon('cart', 20) }} {{ _("Build to cart") }}</button>
+    </form>
+    {% if build %}
+    <form method="post" action="{{ url_for('customer.builder_clear') }}"><button class="link" type="submit">{{ _("Start again") }}</button></form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

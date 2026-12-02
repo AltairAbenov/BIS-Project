@@ -1,0 +1,19 @@
+{
+  "_comment": "Russian texts of log in and access rules (owner: whole team; translated in week 14 by Abenov Altair)",
+  "One login page for customers and shop staff.": "Один вход для покупателей и сотрудников магазина.",
+  "No account yet?": "Ещё нет аккаунта?",
+  "Demo accounts": "Демо-аккаунты",
+  "Customers and staff: see README and docs/features.": "Покупатели и сотрудники: см. README и docs/features.",
+  "Passwords are stored only as hashes.": "Пароли хранятся только в виде хеша.",
+  "Access denied": "Доступ запрещён",
+  "Your account ({role}) does not have access to this page.": "У вашего аккаунта ({role}) нет доступа к этой странице.",
+  "Go to the main page": "На главную",
+  "Wrong email or password.": "Неверный email или пароль.",
+  "This account is disabled. Contact the administrator.": "Аккаунт отключён. Обратитесь к администратору.",
+  "This page is for customers. Staff accounts cannot place orders.": "Эта страница для покупателей. Сотрудники не могут оформлять заказы.",
+  "Please log in or register to continue.": "Войдите или зарегистрируйтесь, чтобы продолжить.",
+  "Please log in with a staff account.": "Войдите под аккаунтом сотрудника.",
+  "Welcome back, {name}.": "С возвращением, {name}.",
+  "Welcome, {name} ({role}).": "Добро пожаловать, {name} ({role}).",
+  "You have logged out.": "Вы вышли из аккаунта."
+}

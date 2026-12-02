@@ -1,40 +1,91 @@
 <!doctype html>
-<html lang="en">
+{% from "_ui.html" import icon with context %}
+<html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15131F">
   <title>{% block title %}Online Shop{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
   {% block styles %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a class="logo" href="{{ url_for('customer.index') }}">Online<span>Shop</span></a>
-      <nav>
-        {% if user_name %}
-          <span class="hello">Hello, {{ user_name }}</span>
-          {% for link in nav_links %}
-            <a class="navlink" href="{{ url_for(link.endpoint) }}">{{ link.label }}</a>
-          {% endfor %}
-          <a class="btn btn-ghost" href="{{ url_for('auth.logout') }}">Log out</a>
-        {% else %}
-          <a class="navlink" href="{{ url_for('auth.login') }}">Log in</a>
-          <a class="btn" href="{{ url_for('customer.register') }}">Register</a>
-        {% endif %}
+  <a href="#main" class="skip">{{ _("Skip to content") }}</a>
+  <header class="header">
+    <div class="header__inner">
+      <a class="logo" href="{{ url_for('customer.index') }}" aria-label="Online Shop">Online<span class="logo__accent">Shop</span><span class="logo__b2b">B2B</span></a>
+
+      {% if role in ('guest', 'customer') %}
+      <form class="header-search" method="get" action="{{ url_for('customer.index') }}" role="search">
+        {{ icon('search', 18) }}
+        <input type="search" name="q" value="{{ request.args.get('q', '') if request.endpoint == 'customer.index' }}" placeholder="{{ _('Search by name, brand or feature') }}" aria-label="{{ _('Search products') }}">
+      </form>
+      {% endif %}
+
+      <nav class="nav" aria-label="{{ _('Sections') }}">
+        {% for link in nav_links %}
+          {% set href = url_for(link.endpoint) %}
+          <a href="{{ href }}" class="{{ 'active' if request.endpoint == link.endpoint }}">{{ _(link.label) }}{% if link.endpoint == 'customer.compare' and compare_ids %}<span class="nav__count">{{ compare_ids|length }}</span>{% endif %}</a>
+        {% endfor %}
       </nav>
+
+      <div class="lang-switch" role="group" aria-label="{{ _('Language') }}">
+        {% for code, label in langs.items() %}
+          <a href="{{ url_for('i18n.switch', code=code) }}" class="{{ 'is-on' if code == lang }}" title="{{ label }}" lang="{{ code }}">{{ code|upper }}</a>
+        {% endfor %}
+      </div>
+
+      {% if user_name %}
+        <details class="umenu">
+          <summary class="umenu__btn">
+            <span class="avatar avatar--{{ role }}">{{ (user_name.split()|map('first')|join(''))[:2]|upper }}</span>
+            <span class="umenu__who"><b>{{ user_name.split()[0] }}</b><small>{{ _(role) }}</small></span>
+          </summary>
+          <div class="umenu__pop">
+            <div class="umenu__head">
+              <span class="hello">{{ _("Hello, {name}", name=user_name) }}</span>
+              <span class="role role--{{ role }}">{{ _(role) }}</span>
+            </div>
+            {% for link in nav_links %}
+              <a href="{{ url_for(link.endpoint) }}">{{ _(link.label) }}</a>
+            {% endfor %}
+            <a href="{{ url_for('auth.logout') }}">{{ icon('logout', 18) }} {{ _("Log out") }}</a>
+          </div>
+        </details>
+      {% else %}
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('auth.login') }}">{{ icon('user', 18) }} {{ _("Log in") }}</a>
+        <a class="btn btn--primary btn--sm hide-sm" href="{{ url_for('customer.register') }}">{{ _("Register") }}</a>
+      {% endif %}
+
+      {% if role in ('guest', 'customer') %}
+        <a class="cart-btn" href="{{ url_for('customer.cart') }}" aria-label="{{ _('Cart') }}: {{ cart_count }}">
+          {{ icon('cart', 22) }}
+          {% if cart_count %}<span class="cart-btn__count">{{ cart_count if cart_count < 1000 else '999+' }}</span>{% endif %}
+        </a>
+      {% endif %}
     </div>
   </header>
 
-  <main class="wrap">
+  <main id="main" class="main">
     {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <div class="alert alert-{{ category }}">{{ message }}</div>
-      {% endfor %}
+      {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}" role="status">{{ icon({'success': 'check', 'error': 'alert'}.get(category, 'bolt'), 18) }} <span>{{ _(message) }}</span></div>
+        {% endfor %}
+      </div>
+      {% endif %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="wrap footer">Online Shop prototype · Basics of Information Systems</footer>
+  <footer class="footer">
+    <span class="logo logo--sm">Online<span class="logo__accent">Shop</span></span>
+    <span>{{ _("IT for business and home · Basics of Information Systems, KBTU 2026") }}</span>
+    <a class="link" href="{{ url_for('customer.credits') }}">{{ _("Photo credits") }}</a>
+    <span>{{ _("Prices include VAT 12% · Test payments, no money is charged") }}</span>
+  </footer>
 </body>
 </html>

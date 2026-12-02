@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon with context %}
+{% block title %}{{ _("Page not found") }} · Online Shop{% endblock %}
+{% block content %}
+<section class="empty-page">
+  {{ icon('search', 48) }}
+  <h1>{{ _("Page not found") }}</h1>
+  <p>{{ _("The link may be old, or the order belongs to another account. Start from the catalog.") }}</p>
+  <a class="btn btn--primary" href="{{ url_for('customer.index') }}">{{ _("Open the catalog") }}</a>
+</section>
+{% endblock %}
